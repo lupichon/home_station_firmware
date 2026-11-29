@@ -70,6 +70,8 @@ void Station::printDebugInfo()
     Serial.print("enabledSensorsMask: "); Serial.println(deviceConfig.enabledSensorsMask, BIN);
     Serial.print("enabledCommsMask: ");   Serial.println(deviceConfig.enabledCommsMask, BIN);
     Serial.print("altitude: ");           Serial.println(deviceConfig.altitudeM);
+    Serial.print("Sound threshold raw: ");Serial.println(deviceConfig.soundThresholdRaw);
+    Serial.print("Pressure sea level: "); Serial.println(deviceConfig.pressureAtSeaLevel);
 
     Serial.println("--- LoRaWAN Region ---");
     #if defined(CFG_eu868)

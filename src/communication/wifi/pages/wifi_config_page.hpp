@@ -236,21 +236,23 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
             <p class="hint">Integer value between -12 and +14. Example: 2 for UTC+2.</p>
         </div>
 
+    </div>
+
+        <!-- =====================================================
+         LOCATION
+         ===================================================== -->
+
+    <div class="section">
+
+        <div class="section-title">Location</div>
+
         <div class="field">
             <label for="altitudeM">Altitude (m)</label>
-            <input
-                type="number"
-                id="altitudeM"
-                name="altitudeM"
-                min="-500"
-                max="9000"
-                step="1"
-            >
-            <p class="hint">Altitude above sea level in meters (-500 to 9000). Used to convert the BMP280 pressure to sea-level pressure.</p>
+            <input type="number" id="altitudeM" name="altitudeM" min="-500" max="9000" step="1">
+            <p class="hint">Altitude above sea level in meters (-500 to 9000). Only used when sea-level pressure is enabled.</p>
         </div>
 
     </div>
-
 
     <!-- =====================================================
          LORAWAN
@@ -469,6 +471,21 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
 
     <div class="section">
         <div class="section-title">Sensors</div>
+
+        <div class="field">
+            <label for="soundThresholdRaw">Sound threshold (MAX9814)</label>
+            <input type="number" id="soundThresholdRaw" name="soundThresholdRaw" min="0" max="4095" step="1">
+            <p class="hint">Raw ADC value (0 to 4095).</p>
+        </div>
+
+        <div class="field">
+            <label>
+                <input type="checkbox" id="pressureAtSeaLevel">
+                Report sea-level pressure
+            </label>
+            <p class="hint">Checked: the BMP280 pressure is converted to sea level using the altitude above. Unchecked: raw pressure.</p>
+        </div>
+
         <div id="sensorsList"></div>
     </div>
 
@@ -584,34 +601,6 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
         else el.classList.remove('invalid');
     }
 
-
-    // ========================================================
-    // Load configuration
-    // ========================================================
-
-    function loadConfig() {
-        fetch('/api/config')
-            .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-            .then(config => {
-                setValue('utcOffset',         config.utcOffset ?? 0);
-                setValue('altitudeM',         config.altitudeM ?? 0);
-                setValue('devEui',            config.devEui);
-                setValue('appEui',            config.appEui);
-                setValue('appKey',            config.appKey);
-                setValue('bleDeviceName',     config.bleDeviceName);
-                setValue('serviceUUID',       config.serviceUUID);
-                setValue('characteristicUUID',config.characteristicUUID);
-                setValue('timeSyncUUID',      config.timeSyncUUID);
-                setValue('alarmTargetUUID',   config.alarmTargetUUID);
-                setValue('wifiControlUUID',    config.wifiControlUUID);
-                setValue('doorStateUUID',     config.doorStateUUID);
-                setValue('wifiApSSID',        config.wifiApSSID);
-                setValue('wifiApPassword',    config.wifiApPassword);
-            })
-            .catch(() => showAlert('Unable to load configuration.', 'error'));
-    }
-
-
     // ========================================================
     // Validate configuration
     // ========================================================
@@ -631,6 +620,13 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
             return false;
         }
         markInvalid('altitudeM', false);
+
+        if (isNaN(config.soundThresholdRaw) || config.soundThresholdRaw < 0 || config.soundThresholdRaw > 4095) {
+            markInvalid('soundThresholdRaw', true);
+            showAlert('Invalid sound threshold. Must be between 0 and 4095.', 'error');
+            return false;
+        }
+        markInvalid('soundThresholdRaw', false);
 
         if (!isHex(config.devEui, 16)) {
             markInvalid('devEui', true);
@@ -705,6 +701,7 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
         const config = {
             utcOffset:          parseInt(document.getElementById('utcOffset').value),
             altitudeM:          parseInt(document.getElementById('altitudeM').value),
+            soundThresholdRaw:  parseInt(document.getElementById('soundThresholdRaw').value),
             devEui:             document.getElementById('devEui').value.trim(),
             appEui:             document.getElementById('appEui').value.trim(),
             appKey:             document.getElementById('appKey').value.trim(),
@@ -718,6 +715,7 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
             wifiApSSID:         document.getElementById('wifiApSSID').value.trim(),
             wifiApPassword:     document.getElementById('wifiApPassword').value,
             aesKey:             document.getElementById('aesKey').value.trim(),
+            pressureAtSeaLevel: document.getElementById('pressureAtSeaLevel').checked,
             enabledSensorsMask: getSensorsMask(),
             enabledCommsMask:   getCommsMask()
         };
@@ -822,8 +820,10 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
                 setValue('wifiApSSID',         config.wifiApSSID);
                 setValue('wifiApPassword',     config.wifiApPassword);
                 setValue('aesKey',             config.aesKey);
+                setValue('soundThresholdRaw',  config.soundThresholdRaw);
                 setSensorsMask(config.enabledSensorsMask ?? 0xFFFF);
                 setCommsMask(config.enabledCommsMask ?? 0x07);
+                document.getElementById('pressureAtSeaLevel').checked = config.pressureAtSeaLevel;
             })
             .catch(() => showAlert('Unable to load configuration.', 'error'));
     }
@@ -876,6 +876,8 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
                 setValue('wifiApSSID',         config.wifiApSSID);
                 setValue('wifiApPassword',     config.wifiApPassword);
                 setValue('aesKey',             config.aesKey);
+                setValue('soundThresholdRaw',  config.soundThresholdRaw);
+                document.getElementById('pressureAtSeaLevel').checked = !!config.pressureAtSeaLevel;
                 setSensorsMask(config.enabledSensorsMask ?? 0xFFFF);
                 setCommsMask(config.enabledCommsMask ?? 0x07);
 

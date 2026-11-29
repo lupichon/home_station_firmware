@@ -20,7 +20,8 @@ class MAX9814Sensor : public Sensor
 {
     // ── Private members ───────────────────────────────────────────────────
     private:
-        AnalogInput input;  // Low-level access to the MAX9814 analog output
+        AnalogInput input;    // Low-level access to the MAX9814 analog output
+        int threshold = 1000; // Minimum signal amplitude required to trigger sound detection
 
         bool soundDetected = false; // Indicates whether sound has been detected since the last read
 
@@ -34,8 +35,6 @@ class MAX9814Sensor : public Sensor
         uint8_t currentBucket = 0;      // Index of the current sound sampling bucket
         unsigned long bucketStart = 0;  // Timestamp marking the beginning of the current sound sampling bucket
 
-        static constexpr int THRESHOLD = 1000; // Minimum signal amplitude required to trigger sound detection
-
     // ── Public interface ────────────────────────────────────────────────────
     public:
 
@@ -44,6 +43,11 @@ class MAX9814Sensor : public Sensor
          */
         MAX9814Sensor(int pin);
 
+        /**
+         * @brief Configure the sound detection threshold.
+         * @param threshold Minimum signal amplitude required to trigger sound detection.
+         */
+        void configure(int threshold);
         /**
          * @brief Sample the signal and update the sound detection state.
          *
@@ -83,6 +87,11 @@ inline MAX9814Sensor::MAX9814Sensor(int pin)
 {
 }
 
+inline void MAX9814Sensor::configure(int threshold)
+{
+    this->threshold = threshold;
+}
+
 inline bool MAX9814Sensor::begin()
 {
     input.begin();
@@ -120,7 +129,7 @@ inline void MAX9814Sensor::update()
             if (bucketMin[i] < minValue) minValue = bucketMin[i];
         }
 
-        if (maxValue - minValue > THRESHOLD)
+        if (maxValue - minValue > threshold)
         {
             soundDetected = true;
         }

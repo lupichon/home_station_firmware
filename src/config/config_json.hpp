@@ -22,6 +22,8 @@ inline void configToJson(const DeviceConfig& config, JsonDocument& doc)
     doc["altitudeM"]          = static_cast<int>(config.altitudeM);
     doc["enabledSensorsMask"] = static_cast<unsigned int>(config.enabledSensorsMask);
     doc["enabledCommsMask"]   = static_cast<unsigned int>(config.enabledCommsMask);
+    doc["pressureAtSeaLevel"] = config.pressureAtSeaLevel;
+    doc["soundThresholdRaw"]  = static_cast<unsigned int>(config.soundThresholdRaw);
 
     doc["devEui"] = bytesToHex(config.devEui, sizeof(config.devEui));
     doc["appEui"] = bytesToHex(config.appEui, sizeof(config.appEui));
@@ -57,6 +59,8 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
     int          altitudeM          = json["altitudeM"]          | static_cast<int>(config.altitudeM);
     unsigned int enabledSensorsMask = json["enabledSensorsMask"] | static_cast<unsigned int>(config.enabledSensorsMask);
     unsigned int enabledCommsMask   = json["enabledCommsMask"]   | static_cast<unsigned int>(config.enabledCommsMask);
+    bool     pressureAtSeaLevel     = json["pressureAtSeaLevel"] | static_cast<bool>(config.pressureAtSeaLevel);
+    int      soundThresholdRaw      = json["soundThresholdRaw"]  | static_cast<int>(config.soundThresholdRaw);
 
     String devEui             = json["devEui"]             | "";
     String appEui             = json["appEui"]             | "";
@@ -74,6 +78,7 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
 
     if (utcOffset < -12 || utcOffset > 14)       return "utcOffset out of range";
     if (altitudeM < -500 || altitudeM > 9000)    return "altitudeM out of range";
+    if (soundThresholdRaw < 0 || soundThresholdRaw > 4095) return "soundThresholdRaw out of range";
     if (!isHexString(devEui, 16))                return "devEui must be 16 hex characters";
     if (!isHexString(appEui, 16))                return "appEui must be 16 hex characters";
     if (!isHexString(appKey, 32))                return "appKey must be 32 hex characters";
@@ -94,6 +99,8 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
     config.altitudeM          = static_cast<int16_t>(altitudeM);
     config.enabledSensorsMask = static_cast<uint16_t>(enabledSensorsMask);
     config.enabledCommsMask   = static_cast<uint8_t>(enabledCommsMask);
+    config.pressureAtSeaLevel = static_cast<bool>(pressureAtSeaLevel);
+    config.soundThresholdRaw  = static_cast<uint16_t>(soundThresholdRaw);
 
     hexToBytes(devEui.c_str(), config.devEui, sizeof(config.devEui));
     hexToBytes(appEui.c_str(), config.appEui, sizeof(config.appEui));

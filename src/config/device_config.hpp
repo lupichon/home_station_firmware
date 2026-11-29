@@ -47,12 +47,14 @@ struct DeviceConfig
 
     // ── Sensors ──────────────────────────────────────────────────────────
     uint16_t enabledSensorsMask = 0x0000;   // Bitmask of enabled sensors (see SensorsBit)
+    uint16_t soundThresholdRaw = 0;         // Raw sound threshold value for the MAX9814 sensor
+    bool pressureAtSeaLevel = false;        // Whether the pressure reading is adjusted to sea level
 
     // ── Communication ────────────────────────────────────────────────────
     uint8_t enabledCommsMask = 0x00; // Bitmask of enabled communication interfaces (see CommsBit)
 
     // ── Location ─────────────────────────────────────────────────────────
-    int16_t altitudeM = 0;   // Altitude in meters, used to convert pressure to sea level
+    int16_t altitudeM = 0;              // Altitude in meters, used to convert pressure to sea level
 
     // ── Crypto ─────────────────────────────────────────────────────────────
     uint8_t aesKey[16];   // AES-128 key for encrypting/decrypting data

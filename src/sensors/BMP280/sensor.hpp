@@ -7,20 +7,16 @@
 
 #pragma once
 
-#include <math.h>
 #include <stdio.h>
 #include "../sensor.hpp"
 #include "driver.hpp"
 
 // Pressure measurement modes for BMP280 sensor
-#define PRESSURE_RAW 1          // Use raw atmospheric pressure without sea-level correction
-#define PRESSURE_SEA_LEVEL 2    // Correct pressure to sea level using station altitude
-
-#define PRESSURE_DEFAULT PRESSURE_SEA_LEVEL
-
-#if PRESSURE_DEFAULT != PRESSURE_RAW && PRESSURE_DEFAULT != PRESSURE_SEA_LEVEL
-#error "Unsupported PRESSURE_DEFAULT value"
-#endif
+enum PressureMode
+{
+    PRESSURE_RAW = 1,       // Use raw atmospheric pressure without sea-level correction
+    PRESSURE_SEA_LEVEL = 2  // Correct pressure to sea level using station altitude
+};
 
 // ============================================================
 // BMP280Sensor class definition
@@ -32,11 +28,18 @@ class BMP280Sensor : public Sensor
     private:
         BMP280Driver driver;     // Low-level access to the chip
         float altitudeM = 0.0f;  // Station altitude in meters, used for sea-level pressure
+        PressureMode pressureMode;        // Pressure measurement mode (raw or sea-level corrected)
 
     // ── Public interface ────────────────────────────────────────────────────
     public:
 
         BMP280Sensor();
+
+        /**
+         * @brief Configure the pressure measurement mode of the sensor.
+         * @param mode Pressure measurement mode to configure (raw or sea-level corrected).
+         */
+        void configure(PressureMode mode, float altitudeM);
 
         /**
          * @brief Initialize the underlying driver.
@@ -75,16 +78,17 @@ inline BMP280Sensor::BMP280Sensor()
 {
 }
 
+inline void BMP280Sensor::configure(PressureMode mode, float altitudeM)
+{
+    pressureMode = mode;
+    this->altitudeM = altitudeM;
+}
+
 inline bool BMP280Sensor::begin()
 {
     initialized = driver.begin();
 
     return initialized;
-}
-
-inline void BMP280Sensor::setAltitude(float meters)
-{
-    altitudeM = meters;
 }
 
 inline bool BMP280Sensor::read(Measurement& m)
@@ -96,13 +100,14 @@ inline bool BMP280Sensor::read(Measurement& m)
         return false;
     }
 
-    #if PRESSURE_DEFAULT == PRESSURE_RAW
-    m.pressure = stationHpa;
-    #endif
-
-    #if PRESSURE_DEFAULT == PRESSURE_SEA_LEVEL
-    m.pressure = stationHpa / powf(1.0f - altitudeM / 44330.0f, 5.255f);
-    #endif
+    if (pressureMode == PRESSURE_RAW)
+    {
+        m.pressure = stationHpa;
+    }
+    else if (pressureMode == PRESSURE_SEA_LEVEL)
+    {
+        m.pressure = stationHpa / powf(1.0f - altitudeM / 44330.0f, 5.255f);
+    }
 
     return true;
 }

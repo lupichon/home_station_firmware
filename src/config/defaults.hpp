@@ -43,7 +43,12 @@ namespace ConfigDefaults
 
     // ── Location ─────────────────────────────────────────────────────────
     inline constexpr int16_t  ALTITUDE_M = 0;
+    inline constexpr bool     PRESSURE_AT_SEA_LEVEL = false;
 
     // ── Crypto ───────────────────────────────────────────────────────────
     inline constexpr uint8_t  AES_KEY[16] = {0};
+
+    // ── Sound ────────────────────────────────────────────────────────────
+    inline constexpr uint16_t SOUND_THRESHOLD_RAW = 0;
+    
 }

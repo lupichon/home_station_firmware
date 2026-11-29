@@ -122,6 +122,8 @@ inline void ConfigManager::load()
     config.altitudeM          = storage.getShort(StorageKeys::altitudeKey,   ConfigDefaults::ALTITUDE_M);
     config.enabledSensorsMask = static_cast<uint16_t>(storage.getUInt(StorageKeys::enabledSensorsMaskKey, ConfigDefaults::ENABLED_SENSORS_MASK));
     config.enabledCommsMask   = static_cast<uint8_t>(storage.getUInt(StorageKeys::enabledCommsMaskKey, ConfigDefaults::ENABLED_COMMS_MASK));
+    config.soundThresholdRaw  = static_cast<uint16_t>(storage.getUInt(StorageKeys::soundThresholdRawKey, ConfigDefaults::SOUND_THRESHOLD_RAW));
+    config.pressureAtSeaLevel = storage.getBool(StorageKeys::pressureAtSeaLevelKey, ConfigDefaults::PRESSURE_AT_SEA_LEVEL);
 
     loadBytes(StorageKeys::aesKeyKey, config.aesKey, sizeof(config.aesKey), ConfigDefaults::AES_KEY);
 
@@ -173,6 +175,8 @@ inline void ConfigManager::save(const DeviceConfig& incoming)
     update(StorageKeys::altitudeKey,           config.altitudeM,          incoming.altitudeM);
     update(StorageKeys::enabledSensorsMaskKey, config.enabledSensorsMask, incoming.enabledSensorsMask);
     update(StorageKeys::enabledCommsMaskKey,   config.enabledCommsMask,   incoming.enabledCommsMask);
+    update(StorageKeys::soundThresholdRawKey, config.soundThresholdRaw,   incoming.soundThresholdRaw);
+    update(StorageKeys::pressureAtSeaLevelKey, config.pressureAtSeaLevel, incoming.pressureAtSeaLevel);
 
     update(StorageKeys::aesKeyKey, config.aesKey, incoming.aesKey, sizeof(config.aesKey));
 
