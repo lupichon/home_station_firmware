@@ -6,6 +6,7 @@
  */
 
 #include "station.hpp"
+#include "../utils/debug.hpp"
 
 #if DEBUG_ENABLE
 
@@ -16,75 +17,75 @@
 
 void Station::printDebugInfo()
 {
-    Serial.println("========  HomeStation Firmware  ========");
+    DEBUG_PRINTLN("========  HomeStation Firmware  ========");
 
-    Serial.println("--- Firmware Version ---");
-    Serial.println(FIRMWARE_VERSION_STRING);
+    DEBUG_PRINTLN("--- Firmware Version ---");
+    DEBUG_PRINTLN(FIRMWARE_VERSION_STRING);
 
-    Serial.println("--- Sensors ---");
-    Serial.print("Number of sensors: ");
-    Serial.println(sensorManager.count());
+    DEBUG_PRINTLN("--- Sensors ---");
+    DEBUG_PRINT("Number of sensors: ");
+    DEBUG_PRINTLN(sensorManager.count());
 
-    Serial.println("--- Communication ---");
-    Serial.println(bluetooth.isInitialized()
+    DEBUG_PRINTLN("--- Communication ---");
+    DEBUG_PRINTLN(bluetooth.isInitialized()
         ? "Bluetooth started. Device Name: " + String(deviceConfig.bleDeviceName)
         : "Bluetooth not started.");
 
-    Serial.println(wifi.isInitialized()
+    DEBUG_PRINTLN(wifi.isInitialized()
         ? "WiFi AP started. IP: " + WiFi.softAPIP().toString()
         : "WiFi AP not started.");
 
-    Serial.println(lorawan.isInitialized() ? "LoRaWAN used." : "LoRaWAN not used.");
+    DEBUG_PRINTLN(lorawan.isInitialized() ? "LoRaWAN used." : "LoRaWAN not used.");
 
-    Serial.println("--- I2C Scan ---");
+    DEBUG_PRINTLN("--- I2C Scan ---");
     for (uint8_t addr = 1; addr < 127; addr++)
     {
         Wire.beginTransmission(addr);
         if (Wire.endTransmission() == 0)
         {
-            Serial.print("(I2C) Found peripheral at 0x");
-            Serial.println(addr, HEX);
+            DEBUG_PRINT("(I2C) Found peripheral at 0x");
+            DEBUG_PRINTLN(addr, HEX);
         }
     }
 
-    Serial.println("--- Memory ---");
-    Serial.print("devEui: ");
-    for (int i = 0; i < 8; i++) { Serial.print(deviceConfig.devEui[i], HEX); if (i < 7) Serial.print(":"); }
-    Serial.println();
-    Serial.print("appEui: ");
-    for (int i = 0; i < 8; i++) { Serial.print(deviceConfig.appEui[i], HEX); if (i < 7) Serial.print(":"); }
-    Serial.println();
-    Serial.print("appKey: ");
-    for (int i = 0; i < 16; i++) { Serial.print(deviceConfig.appKey[i], HEX); if (i < 15) Serial.print(":"); }
-    Serial.println();
-    Serial.print("bleDeviceName: ");      Serial.println(deviceConfig.bleDeviceName);
-    Serial.print("serviceUUID: ");        Serial.println(deviceConfig.serviceUUID);
-    Serial.print("characteristicUUID: "); Serial.println(deviceConfig.characteristicUUID);
-    Serial.print("timeSyncUUID: ");       Serial.println(deviceConfig.timeSyncUUID);
-    Serial.print("alarmTargetUUID: ");    Serial.println(deviceConfig.alarmTargetUUID);
-    Serial.print("doorStateUUID: ");      Serial.println(deviceConfig.doorStateUUID);
-    Serial.print("alarmArmed: ");         Serial.println(deviceConfig.alarmArmed ? "true" : "false");
-    Serial.print("alarmTargetEpoch: ");   Serial.println(deviceConfig.alarmTargetEpoch);
-    Serial.print("utcOffset: ");          Serial.println(deviceConfig.utcOffset);
-    Serial.print("wifiControlUUID: ");    Serial.println(deviceConfig.wifiControlUUID);
-    Serial.print("enabledSensorsMask: "); Serial.println(deviceConfig.enabledSensorsMask, BIN);
-    Serial.print("enabledCommsMask: ");   Serial.println(deviceConfig.enabledCommsMask, BIN);
-    Serial.print("altitude: ");           Serial.println(deviceConfig.altitudeM);
-    Serial.print("Sound threshold raw: ");Serial.println(deviceConfig.soundThresholdRaw);
-    Serial.print("Pressure sea level: "); Serial.println(deviceConfig.pressureAtSeaLevel);
+    DEBUG_PRINTLN("--- Memory ---");
+    DEBUG_PRINT("devEui: ");
+    for (int i = 0; i < 8; i++) { DEBUG_PRINT(deviceConfig.devEui[i], HEX); if (i < 7) DEBUG_PRINT(":"); }
+    DEBUG_PRINTLN();
+    DEBUG_PRINT("appEui: ");
+    for (int i = 0; i < 8; i++) { DEBUG_PRINT(deviceConfig.appEui[i], HEX); if (i < 7) DEBUG_PRINT(":"); }
+    DEBUG_PRINTLN();
+    DEBUG_PRINT("appKey: ");
+    for (int i = 0; i < 16; i++) { DEBUG_PRINT(deviceConfig.appKey[i], HEX); if (i < 15) DEBUG_PRINT(":"); }
+    DEBUG_PRINTLN();
+    DEBUG_PRINT("bleDeviceName: ");      DEBUG_PRINTLN(deviceConfig.bleDeviceName);
+    DEBUG_PRINT("serviceUUID: ");        DEBUG_PRINTLN(deviceConfig.serviceUUID);
+    DEBUG_PRINT("characteristicUUID: "); DEBUG_PRINTLN(deviceConfig.characteristicUUID);
+    DEBUG_PRINT("timeSyncUUID: ");       DEBUG_PRINTLN(deviceConfig.timeSyncUUID);
+    DEBUG_PRINT("alarmTargetUUID: ");    DEBUG_PRINTLN(deviceConfig.alarmTargetUUID);
+    DEBUG_PRINT("doorStateUUID: ");      DEBUG_PRINTLN(deviceConfig.doorStateUUID);
+    DEBUG_PRINT("alarmArmed: ");         DEBUG_PRINTLN(deviceConfig.alarmArmed ? "true" : "false");
+    DEBUG_PRINT("alarmTargetEpoch: ");   DEBUG_PRINTLN(deviceConfig.alarmTargetEpoch);
+    DEBUG_PRINT("utcOffset: ");          DEBUG_PRINTLN(deviceConfig.utcOffset);
+    DEBUG_PRINT("wifiControlUUID: ");    DEBUG_PRINTLN(deviceConfig.wifiControlUUID);
+    DEBUG_PRINT("enabledSensorsMask: "); DEBUG_PRINTLN(deviceConfig.enabledSensorsMask, BIN);
+    DEBUG_PRINT("enabledCommsMask: ");   DEBUG_PRINTLN(deviceConfig.enabledCommsMask, BIN);
+    DEBUG_PRINT("altitude: ");           DEBUG_PRINTLN(deviceConfig.altitudeM);
+    DEBUG_PRINT("Sound threshold raw: ");DEBUG_PRINTLN(deviceConfig.soundThresholdRaw);
+    DEBUG_PRINT("Pressure sea level: "); DEBUG_PRINTLN(deviceConfig.pressureAtSeaLevel);
 
-    Serial.println("--- LoRaWAN Region ---");
+    DEBUG_PRINTLN("--- LoRaWAN Region ---");
     #if defined(CFG_eu868)
-    Serial.println("Region: EU868");
+    DEBUG_PRINTLN("Region: EU868");
     #elif defined(CFG_us915)
-    Serial.println("Region: US915");
+    DEBUG_PRINTLN("Region: US915");
     #else
-    Serial.println("Region: unknown");
+    DEBUG_PRINTLN("Region: unknown");
     #endif
 
-    Serial.println("--- AES ---");
-    for (int i = 0; i < 16; i++) { Serial.print(deviceConfig.aesKey[i], HEX); if (i < 15) Serial.print(":"); }
-    Serial.println("========================================");
+    DEBUG_PRINTLN("--- AES ---");
+    for (int i = 0; i < 16; i++) { DEBUG_PRINT(deviceConfig.aesKey[i], HEX); if (i < 15) DEBUG_PRINT(":"); }
+    DEBUG_PRINTLN("========================================");
 }
 
 #endif // DEBUG_ENABLE

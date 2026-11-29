@@ -10,6 +10,7 @@
 
 #include <math.h>
 #include <stdint.h>
+#include "../utils/debug.hpp"
 
 // ============================================================
 // Measurement struct definition
@@ -135,22 +136,24 @@ struct MeasurementAccumulator
 
     void reset() { *this = MeasurementAccumulator(); }
 
+    #if DEBUG_ENABLE
     void printDebugInfo() const
     {   
-        Serial.print("Temperature: ");  Serial.print("Count: "); Serial.print(temperature.getCount());  Serial.print(" Sum: "); Serial.print(temperature.getSum()); Serial.print(" Mean: "); Serial.println(temperature.get());
-        Serial.print("Humidity: ");     Serial.print("Count: "); Serial.print(humidity.getCount());     Serial.print(" Sum: "); Serial.print(humidity.getSum());    Serial.print(" Mean: "); Serial.println(humidity.get());
-        Serial.print("Luminosity: ");   Serial.print("Count: "); Serial.print(luminosity.getCount());   Serial.print(" Sum: "); Serial.print(luminosity.getSum());  Serial.print(" Mean: "); Serial.println(luminosity.get());
-        Serial.print("Pressure: ");     Serial.print("Count: "); Serial.print(pressure.getCount());     Serial.print(" Sum: "); Serial.print(pressure.getSum());    Serial.print(" Mean: "); Serial.println(pressure.get());
-        Serial.print("CO2: ");          Serial.print("Count: "); Serial.print(co2.getCount());          Serial.print(" Sum: "); Serial.print(co2.getSum());         Serial.print(" Mean: "); Serial.println(co2.get());
-        Serial.print("Gas Raw: ");      Serial.print("Count: "); Serial.print(gasRaw.getCount());       Serial.print(" Sum: "); Serial.print(gasRaw.getSum());      Serial.print(" Mean: "); Serial.println(gasRaw.get());
-        Serial.print("VOC Index: ");    Serial.print("Count: "); Serial.print(vocIndex.getCount());     Serial.print(" Sum: "); Serial.print(vocIndex.getSum());    Serial.print(" Mean: "); Serial.println(vocIndex.get());
-        Serial.print("NOx Index: ");    Serial.print("Count: "); Serial.print(noxIndex.getCount());     Serial.print(" Sum: "); Serial.print(noxIndex.getSum());    Serial.print(" Mean: "); Serial.println(noxIndex.get());
-        Serial.print("Motion: ");       Serial.println(motion);
-        Serial.print("Sound: ");        Serial.println(sound);
-        Serial.print("Obstacle: ");     Serial.println(obstacle);
-        Serial.print("Vibration: ");    Serial.println(vibration);
-        Serial.print("Door Open: ");    Serial.println(doorOpen);
+        DEBUG_PRINT("Temperature: ");  DEBUG_PRINT("Count: "); DEBUG_PRINT(temperature.getCount());  DEBUG_PRINT(" Sum: "); DEBUG_PRINT(temperature.getSum()); DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(temperature.get());
+        DEBUG_PRINT("Humidity: ");     DEBUG_PRINT("Count: "); DEBUG_PRINT(humidity.getCount());     DEBUG_PRINT(" Sum: "); DEBUG_PRINT(humidity.getSum());    DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(humidity.get());
+        DEBUG_PRINT("Luminosity: ");   DEBUG_PRINT("Count: "); DEBUG_PRINT(luminosity.getCount());   DEBUG_PRINT(" Sum: "); DEBUG_PRINT(luminosity.getSum());  DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(luminosity.get());
+        DEBUG_PRINT("Pressure: ");     DEBUG_PRINT("Count: "); DEBUG_PRINT(pressure.getCount());     DEBUG_PRINT(" Sum: "); DEBUG_PRINT(pressure.getSum());    DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(pressure.get());
+        DEBUG_PRINT("CO2: ");          DEBUG_PRINT("Count: "); DEBUG_PRINT(co2.getCount());          DEBUG_PRINT(" Sum: "); DEBUG_PRINT(co2.getSum());         DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(co2.get());
+        DEBUG_PRINT("Gas Raw: ");      DEBUG_PRINT("Count: "); DEBUG_PRINT(gasRaw.getCount());       DEBUG_PRINT(" Sum: "); DEBUG_PRINT(gasRaw.getSum());      DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(gasRaw.get());
+        DEBUG_PRINT("VOC Index: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(vocIndex.getCount());     DEBUG_PRINT(" Sum: "); DEBUG_PRINT(vocIndex.getSum());    DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(vocIndex.get());
+        DEBUG_PRINT("NOx Index: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(noxIndex.getCount());     DEBUG_PRINT(" Sum: "); DEBUG_PRINT(noxIndex.getSum());    DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(noxIndex.get());
+        DEBUG_PRINT("Motion: ");       DEBUG_PRINTLN(motion);
+        DEBUG_PRINT("Sound: ");        DEBUG_PRINTLN(sound);
+        DEBUG_PRINT("Obstacle: ");     DEBUG_PRINTLN(obstacle);
+        DEBUG_PRINT("Vibration: ");    DEBUG_PRINTLN(vibration);
+        DEBUG_PRINT("Door Open: ");    DEBUG_PRINTLN(doorOpen);
     }
+    #endif // DEBUG_ENABLE
 };
 
 // ============================================================

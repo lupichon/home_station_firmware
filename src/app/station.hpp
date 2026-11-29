@@ -63,12 +63,7 @@
 
 // ==================== Utils ===================
 #include "utils/periodic.hpp"
-
-// ==================== Debug ====================
-// Can be overridden from platformio.ini with -DDEBUG_ENABLE=1
-#ifndef DEBUG_ENABLE
-#define DEBUG_ENABLE 0
-#endif
+#include "utils/debug.hpp"
 
 // ============================================================
 // Constants

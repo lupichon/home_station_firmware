@@ -110,8 +110,8 @@ void Station::initSensors()
     {
         if (!sensorManager.isEnabled(i, deviceConfig.enabledSensorsMask)) continue;
 
-        Serial.print(sensorManager.at(i).isInitialized() ? "OK : " : "Error: Initialization failed for sensor: ");
-        Serial.println(sensorManager.at(i).getName());
+        DEBUG_PRINT(sensorManager.at(i).isInitialized() ? "OK : " : "Error: Initialization failed for sensor: ");
+        DEBUG_PRINTLN(sensorManager.at(i).getName());
     }
     #endif
 }

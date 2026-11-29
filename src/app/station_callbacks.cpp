@@ -17,9 +17,7 @@ void Station::setAlarmManagerCallbacks()
     alarmManager.onAlarmChanged([this](bool armed, uint32_t targetEpoch)
     {
         configManager.saveAlarm(armed, targetEpoch);
-        #if DEBUG_ENABLE
-        Serial.println("Alarm changed: armed=" + String(armed) + ", targetEpoch=" + String(targetEpoch));
-        #endif
+        DEBUG_PRINTLN("Alarm changed: armed=" + String(armed) + ", targetEpoch=" + String(targetEpoch));
     });
 }
 
@@ -43,10 +41,7 @@ void Station::setWifiCallbacks()
     {
         configManager.save(newDeviceConfig);
         scheduleReboot(300);
-
-        #if DEBUG_ENABLE
-        Serial.println("Device configuration updated.");
-        #endif
+        DEBUG_PRINTLN("Device configuration updated.");
     });
 
     updateApi.setOnFinished([this]() { scheduleReboot(500); });
@@ -73,9 +68,7 @@ void Station::setWifiCallbacks()
         json += boolField("doorOpen",     measurement.doorOpen);
         json += "}";
 
-        #if DEBUG_ENABLE
-        Serial.println("Value sent over WiFi : " + json);
-        #endif
+        DEBUG_PRINTLN("Value sent over WiFi : " + json);
 
         return json;
     });
@@ -172,19 +165,13 @@ void Station::setBluetoothCallbacks()
     bluetooth.setTimeSyncCallback([this](uint32_t epoch)
     {
         systemClock.sync(epoch);
-
-        #if DEBUG_ENABLE
-        Serial.println("Time synchronized: epoch=" + String(epoch));
-        #endif
+        DEBUG_PRINTLN("Time synchronized: epoch=" + String(epoch));
     });
 
     bluetooth.setAlarmTargetCallback([this](uint32_t targetEpoch)
     {
         alarmManager.setAlarm(targetEpoch);
-
-        #if DEBUG_ENABLE
-        Serial.println("Alarm target updated: targetEpoch=" + String(targetEpoch));
-        #endif
+        DEBUG_PRINTLN("Alarm target updated: targetEpoch=" + String(targetEpoch));
     });
 
     bluetooth.setWifiControlCallback([this](bool enable)
@@ -194,29 +181,20 @@ void Station::setBluetoothCallbacks()
             if (isCommEnabled(deviceConfig.enabledCommsMask, WIFI_BIT))
             {
                 wifi.begin();
-
-                #if DEBUG_ENABLE
-                Serial.println("WiFi enabled.");
-                #endif
+                DEBUG_PRINTLN("WiFi enabled.");
             }
         }
         else
         {
             wifi.stop();
-
-            #if DEBUG_ENABLE
-            Serial.println("WiFi disabled.");
-            #endif
+            DEBUG_PRINTLN("WiFi disabled.");
         }
     });
 
     bluetooth.setDoorStateCallback([this](bool open)
     {
         doorSensor.onStateReceived(open);
-
-        #if DEBUG_ENABLE
-        Serial.println(open ? "Door open." : "Door closed.");
-        #endif
+        DEBUG_PRINTLN(open ? "Door open." : "Door closed.");
     });
 }
 
@@ -225,48 +203,36 @@ void Station::setLoRaWANCallbacks()
 {
     lorawan.onJoining([]()
     {
-        #if DEBUG_ENABLE
-        Serial.println("LoRaWAN : joining...");
-        #endif
+        DEBUG_PRINTLN("LoRaWAN : joining...");
     });
 
     lorawan.onJoined([]()
     {
-        #if DEBUG_ENABLE
-        Serial.println("LoRaWAN : joined successfully!");
-        #endif
+        DEBUG_PRINTLN("LoRaWAN : joined successfully!");
     });
 
     lorawan.onJoinFailed([]()
     {
-        #if DEBUG_ENABLE
-        Serial.println("LoRaWAN : join failed.");
-        #endif
+        DEBUG_PRINTLN("LoRaWAN : join failed.");
     });
 
     lorawan.onRejoinFailed([]()
     {
-        #if DEBUG_ENABLE
-        Serial.println("LoRaWAN : rejoin failed.");
-        #endif
+        DEBUG_PRINTLN("LoRaWAN : rejoin failed.");
     });
 
     lorawan.onTxStart([]()
     {
-        #if DEBUG_ENABLE
-        Serial.println("LoRaWAN : transmission started.");
-        #endif
+        DEBUG_PRINTLN("LoRaWAN : transmission started.");
     });
 
     lorawan.onTxComplete([this](bool hasDownlink)
     {
         lorawan.setLastLoRaTwMs(millis());
 
-        #if DEBUG_ENABLE
-        Serial.println("LoRaWAN : transmission complete.");
+        DEBUG_PRINTLN("LoRaWAN : transmission complete.");
         if (hasDownlink)
-            Serial.println("LoRaWAN : downlink received.");
-        #endif
+            DEBUG_PRINTLN("LoRaWAN : downlink received.");
     });
 
     lorawan.onAutoUplinkResult([this](bool acked)
@@ -277,29 +243,21 @@ void Station::setLoRaWANCallbacks()
             accumulator.reset();
         }
 
-        #if DEBUG_ENABLE
-        Serial.println(acked ? "LoRaWAN : uplink acknowledged." : "LoRaWAN : uplink not acknowledged, will retry.");
-        #endif
+        DEBUG_PRINTLN(acked ? "LoRaWAN : uplink acknowledged." : "LoRaWAN : uplink not acknowledged, will retry.");
     });
 
     lorawan.onDownlink([](uint8_t port, const uint8_t* data, uint8_t length)
     {
-        #if DEBUG_ENABLE
-        Serial.printf("LoRaWAN : downlink on port %d (%d bytes)\n", port, length);
-        #endif
+        DEBUG_PRINTLN("LoRaWAN : downlink on port " + String(port) + " (" + String(length) + " bytes)");
     });
 
     lorawan.onLinkDead([]()
     {
-        #if DEBUG_ENABLE
-        Serial.println("LoRaWAN : link dead.");
-        #endif
+        DEBUG_PRINTLN("LoRaWAN : link dead.");
     });
 
     lorawan.onLinkAlive([]()
     {
-        #if DEBUG_ENABLE
-        Serial.println("LoRaWAN : link alive.");
-        #endif
+        DEBUG_PRINTLN("LoRaWAN : link alive.");
     });
 }

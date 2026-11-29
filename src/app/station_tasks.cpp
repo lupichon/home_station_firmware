@@ -125,18 +125,14 @@ void Station::handleButton()
             wifi.begin();
             configManager.saveCommsMask(deviceConfig.enabledCommsMask | static_cast<uint8_t>(CommsBit::WIFI_BIT));
 
-            #if DEBUG_ENABLE
-            Serial.println("WiFi started");
-            #endif
+            DEBUG_PRINTLN("WiFi started");
         }
 
         if (!buttonRebootTriggered && holdTime >= REBOOT_HOLD_TIME_MS)
         {
             buttonRebootTriggered = true;
 
-            #if DEBUG_ENABLE
-            Serial.println("Rebooting system due to long button press.");
-            #endif
+            DEBUG_PRINTLN("Rebooting system due to long button press.");
 
             delay(1000);
             ESP.restart();
@@ -163,7 +159,7 @@ void Station::handleMeasurements()
         if (!sensorManager.isEnabled(i, deviceConfig.enabledSensorsMask)) continue;
 
         const Sensor& sensor = sensorManager.at(i);
-        Serial.println(sensorManager.lastReadSucceeded(i) ? sensor.displayValue(measurement)
+        DEBUG_PRINTLN(sensorManager.lastReadSucceeded(i) ? sensor.displayValue(measurement)
                                                           : (String(sensor.getName()) + ": failed to read").c_str());
     }
     #endif
@@ -210,16 +206,7 @@ void Station::handleBluetooth()
 
     status.bluetoothOK = bluetooth.send(encryptedBuffer, encryptedDataSize);
 
-    #if DEBUG_ENABLE
-    if (status.bluetoothOK)
-    {
-        Serial.println("Data sent over Bluetooth.");
-    }
-    else
-    {
-        Serial.println("Failed to send data over Bluetooth.");
-    }
-    #endif
+    DEBUG_PRINTLN(status.bluetoothOK ? "Data sent over Bluetooth : " + String(encryptedDataSize) + " bytes" : "Failed to send data over Bluetooth.");
 }
 
 void Station::handleWatchdog()

@@ -67,6 +67,7 @@ inline void UpdateApi::handleResult(WebServer& server)
     if (onFinished) onFinished();
 }
 
+// TODO: Handle OTA errors and provide proper feedback to the user.
 inline void UpdateApi::handleUpload(WebServer& server)
 {
     HTTPUpload& upload = server.upload();
