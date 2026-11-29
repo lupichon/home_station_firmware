@@ -186,6 +186,8 @@ void Station::handleAccumulator()
 // Handle the Bluetooth communication loop, including sending data to connected clients
 void Station::handleBluetooth()
 {
+    bluetooth.clearScanResults();   // Clear any previous Bluetooth scan results before starting a new scan
+
     if (!isCommEnabled(deviceConfig.enabledCommsMask, BLUETOOTH_BIT))
     {
         status.bluetoothOK = true;

@@ -19,7 +19,7 @@
 // BluetoothCommunication class definition
 // ============================================================
 
-class BluetoothCommunication : public Communication, public BLEServerCallbacks, public BLECharacteristicCallbacks
+class BluetoothCommunication : public Communication, public BLEServerCallbacks, public BLECharacteristicCallbacks, public BLEAdvertisedDeviceCallbacks
 {
     // ── Private members ───────────────────────────────────────────────────
     private:
@@ -29,7 +29,7 @@ class BluetoothCommunication : public Communication, public BLEServerCallbacks, 
         String timeSyncUUID;        // Bluetooth characteristic UUID for time synchronization
         String alarmTargetUUID;     // Bluetooth characteristic UUID for alarm target
         String WifiControlUUID;     // Bluetooth characteristic UUID for WiFi control
-        String doorStateUUID;       // Bluetooth characteristic UUID for door state
+        String doorOpenUUID;        // UUID advertised by the door node
 
         BLEServer* server;      // Pointer to the BLE server
         BLEService* service;    // Pointer to the BLE service
@@ -38,12 +38,11 @@ class BluetoothCommunication : public Communication, public BLEServerCallbacks, 
         BLECharacteristic* timeSyncCharacteristic;      // Pointer to the BLE characteristic for time synchronization
         BLECharacteristic* alarmTargetCharacteristic;   // Pointer to the BLE characteristic for alarm target
         BLECharacteristic* wifiControlCharacteristic;   // Pointer to the BLE characteristic for WiFi control
-        BLECharacteristic* doorStateCharacteristic;     // Pointer to the BLE characteristic for door state
 
         std::function<void(uint32_t)> onTimeSyncReceived;       // Callback for time synchronization
         std::function<void(uint32_t)> onAlarmTargetReceived;    // Callback for alarm target updates
         std::function<void(bool)>     onWifiControlReceived;    // Callback for WiFi control updates
-        std::function<void(bool)>     onDoorStateReceived;      // Callback for door state updates
+        std::function<void()>         onDoorOpen;               // Callback for door state updates
 
     // ── Public interface ────────────────────────────────────────────────────
     public:
@@ -60,9 +59,9 @@ class BluetoothCommunication : public Communication, public BLEServerCallbacks, 
          * @param timeSyncUUID       BLE characteristic UUID for time synchronization.
          * @param alarmTargetUUID    BLE characteristic UUID for alarm target.
          * @param WifiControlUUID    BLE characteristic UUID for WiFi control.
-         * @param doorStateUUID      BLE characteristic UUID for door state.
+         * @param doorOpenUUID       BLE characteristic UUID for door state.
          */
-        void configure(const String& deviceName, const String& serviceUUID, const String& characteristicUUID, const String& timeSyncUUID, const String& alarmTargetUUID, const String& WifiControlUUID, const String& doorStateUUID);
+        void configure(const String& deviceName, const String& serviceUUID, const String& characteristicUUID, const String& timeSyncUUID, const String& alarmTargetUUID, const String& WifiControlUUID, const String& doorOpenUUID);
 
         /**
          * @brief Initialize the Bluetooth communication.
@@ -85,6 +84,11 @@ class BluetoothCommunication : public Communication, public BLEServerCallbacks, 
         bool hasConnectedClient() const;
 
         /**
+         * @brief Clear the results of the last BLE scan.
+         */
+        void clearScanResults();
+
+        /**
          * @brief Set the callback for time synchronization.
          * @param cb Callback function to handle time synchronization.
          */
@@ -103,14 +107,15 @@ class BluetoothCommunication : public Communication, public BLEServerCallbacks, 
         void setWifiControlCallback(std::function<void(bool)> cb);
 
         /**
-         * @brief Set the callback for door state updates.
-         * @param cb Callback function to handle door state updates.
+         * @brief Set the callback for door open events.
+         * @param cb Callback function to handle door open events.
          */
-        void setDoorStateCallback(std::function<void(bool)> cb);
+        void setDoorOpenCallback(std::function<void()> cb);
 
         void onConnect(BLEServer* server) override;
         void onDisconnect(BLEServer* server) override;
         void onWrite(BLECharacteristic* characteristic) override;
+        void onResult(BLEAdvertisedDevice advertisedDevice) override;
 };
 
 // ============================================================
@@ -128,7 +133,7 @@ inline BluetoothCommunication::BluetoothCommunication()
       measurementCharacteristic(nullptr),
       timeSyncCharacteristic(nullptr),
       alarmTargetCharacteristic(nullptr),
-      doorStateCharacteristic(nullptr),
+      wifiControlCharacteristic(nullptr),
       Communication()
 {
 
@@ -138,7 +143,7 @@ inline BluetoothCommunication::BluetoothCommunication()
 // Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline void BluetoothCommunication::configure(const String& deviceName, const String& serviceUUID, const String& characteristicUUID, const String& timeSyncUUID, const String& alarmTargetUUID, const String& WifiControlUUID, const String& doorStateUUID)
+inline void BluetoothCommunication::configure(const String& deviceName, const String& serviceUUID, const String& characteristicUUID, const String& timeSyncUUID, const String& alarmTargetUUID, const String& WifiControlUUID, const String& doorOpenUUID)
 {
     // Store the provided configuration parameters
     this->deviceName = deviceName;
@@ -147,7 +152,7 @@ inline void BluetoothCommunication::configure(const String& deviceName, const St
     this->timeSyncUUID = timeSyncUUID;
     this->alarmTargetUUID = alarmTargetUUID;
     this->WifiControlUUID = WifiControlUUID;
-    this->doorStateUUID = doorStateUUID;
+    this->doorOpenUUID = doorOpenUUID;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -204,14 +209,6 @@ inline bool BluetoothCommunication::begin()
     if (wifiControlCharacteristic == nullptr) return false;
     wifiControlCharacteristic->setCallbacks(this);
 
-    // Create the BLE characteristic for door state with write property
-    doorStateCharacteristic = service->createCharacteristic(
-        BLEUUID(doorStateUUID.c_str()),
-        BLECharacteristic::PROPERTY_WRITE
-    );
-    if (doorStateCharacteristic == nullptr) return false;
-    doorStateCharacteristic->setCallbacks(this);
-
     // Start the BLE service
     service->start();
 
@@ -222,6 +219,14 @@ inline bool BluetoothCommunication::begin()
     advertising->setMinPreferred(0x06);
     advertising->setMinPreferred(0x12);
     BLEDevice::startAdvertising();
+
+    // Configure and start the BLE scan to detect advertised devices with the specified service UUID
+    BLEScan* scan = BLEDevice::getScan();
+    scan->setAdvertisedDeviceCallbacks(this, true); // Set this class as the callback handler for advertised devices (onResult)
+    scan->setActiveScan(false);                     // Disable active scanning, only listen for advertising packets
+    scan->setInterval(100);                         // Set the scan interval (time between scan windows)  
+    scan->setWindow(99);                            // Set the scan window (duration of each scan)
+    scan->start(0, nullptr, false);                 // Start scanning indefinitely without a callback on completion and without stopping automatically
 
     initialized = true;
     return true;
@@ -262,6 +267,11 @@ inline bool BluetoothCommunication::hasConnectedClient() const
     return server->getConnectedCount() > 0;
 }
 
+inline void BluetoothCommunication::clearScanResults()
+{
+    if (initialized) BLEDevice::getScan()->clearResults();
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Callbacks wiring
 // ─────────────────────────────────────────────────────────────────────────────
@@ -284,10 +294,10 @@ inline void BluetoothCommunication::setWifiControlCallback(std::function<void(bo
     onWifiControlReceived = cb;
 }
 
-inline void BluetoothCommunication::setDoorStateCallback(std::function<void(bool)> cb)
+inline void BluetoothCommunication::setDoorOpenCallback(std::function<void()> cb)
 {
-    // Store the provided callback function for door state updates
-    onDoorStateReceived = cb;
+    // Store the provided callback function for door open events
+    onDoorOpen = cb;
 }
 
 
@@ -349,13 +359,15 @@ inline void BluetoothCommunication::onWrite(BLECharacteristic* characteristic)
             onWifiControlReceived(value[0] == 1);
         }
     }
-    else if (characteristic == doorStateCharacteristic) // Check if the written characteristic is for door state
-    {
-        if (value.length() != 1) return; 
+}
 
-        if (onDoorStateReceived)
+inline void BluetoothCommunication::onResult(BLEAdvertisedDevice advertisedDevice)
+{
+    if (advertisedDevice.isAdvertisingService(BLEUUID(doorOpenUUID.c_str())))
+    {
+        if (onDoorOpen)
         {
-            onDoorStateReceived(value[0] == 1);
+            onDoorOpen();
         }
     }
 }

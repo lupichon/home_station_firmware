@@ -63,7 +63,7 @@ void Station::printDebugInfo()
     DEBUG_PRINT("characteristicUUID: "); DEBUG_PRINTLN(deviceConfig.characteristicUUID);
     DEBUG_PRINT("timeSyncUUID: ");       DEBUG_PRINTLN(deviceConfig.timeSyncUUID);
     DEBUG_PRINT("alarmTargetUUID: ");    DEBUG_PRINTLN(deviceConfig.alarmTargetUUID);
-    DEBUG_PRINT("doorStateUUID: ");      DEBUG_PRINTLN(deviceConfig.doorStateUUID);
+    DEBUG_PRINT("doorOpenUUID: ");       DEBUG_PRINTLN(deviceConfig.doorOpenUUID);
     DEBUG_PRINT("alarmArmed: ");         DEBUG_PRINTLN(deviceConfig.alarmArmed ? "true" : "false");
     DEBUG_PRINT("alarmTargetEpoch: ");   DEBUG_PRINTLN(deviceConfig.alarmTargetEpoch);
     DEBUG_PRINT("utcOffset: ");          DEBUG_PRINTLN(deviceConfig.utcOffset);

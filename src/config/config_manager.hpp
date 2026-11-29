@@ -109,7 +109,7 @@ inline void ConfigManager::load()
     config.timeSyncUUID       = loadString(StorageKeys::timeSyncUUIDKey,       ConfigDefaults::TIME_SYNC_UUID);
     config.alarmTargetUUID    = loadString(StorageKeys::alarmTargetUUIDKey,    ConfigDefaults::ALARM_TARGET_UUID);
     config.wifiControlUUID    = loadString(StorageKeys::wifiControlUUIDKey,    ConfigDefaults::WIFI_CONTROL_UUID);
-    config.doorStateUUID      = loadString(StorageKeys::doorStateUUIDKey,      ConfigDefaults::DOOR_STATE_UUID);
+    config.doorOpenUUID       = loadString(StorageKeys::doorOpenUUIDKey,      ConfigDefaults::DOOR_STATE_UUID);
 
     // WiFi AP
     config.wifiApSSID         = loadString(StorageKeys::wifiApSSIDKey,     ConfigDefaults::WIFI_AP_SSID);
@@ -166,7 +166,7 @@ inline void ConfigManager::save(const DeviceConfig& incoming)
     update(StorageKeys::timeSyncUUIDKey,       config.timeSyncUUID,       incoming.timeSyncUUID);
     update(StorageKeys::alarmTargetUUIDKey,    config.alarmTargetUUID,    incoming.alarmTargetUUID);
     update(StorageKeys::wifiControlUUIDKey,    config.wifiControlUUID,    incoming.wifiControlUUID);
-    update(StorageKeys::doorStateUUIDKey,      config.doorStateUUID,      incoming.doorStateUUID);
+    update(StorageKeys::doorOpenUUIDKey,       config.doorOpenUUID,       incoming.doorOpenUUID);
 
     update(StorageKeys::wifiApSSIDKey,         config.wifiApSSID,         incoming.wifiApSSID);
     update(StorageKeys::wifiApPasswordKey,     config.wifiApPassword,     incoming.wifiApPassword);
@@ -175,7 +175,7 @@ inline void ConfigManager::save(const DeviceConfig& incoming)
     update(StorageKeys::altitudeKey,           config.altitudeM,          incoming.altitudeM);
     update(StorageKeys::enabledSensorsMaskKey, config.enabledSensorsMask, incoming.enabledSensorsMask);
     update(StorageKeys::enabledCommsMaskKey,   config.enabledCommsMask,   incoming.enabledCommsMask);
-    update(StorageKeys::soundThresholdRawKey, config.soundThresholdRaw,   incoming.soundThresholdRaw);
+    update(StorageKeys::soundThresholdRawKey,  config.soundThresholdRaw,  incoming.soundThresholdRaw);
     update(StorageKeys::pressureAtSeaLevelKey, config.pressureAtSeaLevel, incoming.pressureAtSeaLevel);
 
     update(StorageKeys::aesKeyKey, config.aesKey, incoming.aesKey, sizeof(config.aesKey));

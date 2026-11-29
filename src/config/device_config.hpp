@@ -39,7 +39,7 @@ struct DeviceConfig
     String timeSyncUUID;         // BLE characteristic UUID for time synchronization
     String alarmTargetUUID;      // BLE characteristic UUID for alarm target
     String wifiControlUUID;      // BLE characteristic UUID for WiFi control
-    String doorStateUUID;        // BLE characteristic UUID for door state
+    String doorOpenUUID;         // BLE characteristic UUID for door state
 
     // ── WiFi AP ──────────────────────────────────────────────────────────
     String wifiApSSID;       // SSID of the WiFi access point

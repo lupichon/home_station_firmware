@@ -65,7 +65,7 @@ void Station::initCommunication()
                             deviceConfig.timeSyncUUID,
                             deviceConfig.alarmTargetUUID,
                             deviceConfig.wifiControlUUID,
-                            deviceConfig.doorStateUUID);
+                            deviceConfig.doorOpenUUID);
         setBluetoothCallbacks();
         bluetooth.begin();
     }

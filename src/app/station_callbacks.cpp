@@ -191,10 +191,10 @@ void Station::setBluetoothCallbacks()
         }
     });
 
-    bluetooth.setDoorStateCallback([this](bool open)
+    bluetooth.setDoorOpenCallback([this]()
     {
-        doorSensor.onStateReceived(open);
-        DEBUG_PRINTLN(open ? "Door open." : "Door closed.");
+        doorSensor.onStateReceived(true);
+        DEBUG_PRINTLN("Door open.");
     });
 }
 

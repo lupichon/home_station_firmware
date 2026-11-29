@@ -19,7 +19,7 @@ namespace StorageKeys
     inline constexpr const char* timeSyncUUIDKey        = "tSynUUID";
     inline constexpr const char* alarmTargetUUIDKey     = "alTaUUID";
     inline constexpr const char* wifiControlUUIDKey     = "wiCoUUID";
-    inline constexpr const char* doorStateUUIDKey       = "doStUUID";
+    inline constexpr const char* doorOpenUUIDKey        = "doStUUID";
     inline constexpr const char* wifiApSSIDKey          = "apSSID";
     inline constexpr const char* wifiApPasswordKey      = "apPass";
     inline constexpr const char* utcOffsetKey           = "utcOffset";

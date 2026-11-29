@@ -35,7 +35,7 @@ inline void configToJson(const DeviceConfig& config, JsonDocument& doc)
     doc["timeSyncUUID"]       = config.timeSyncUUID;
     doc["alarmTargetUUID"]    = config.alarmTargetUUID;
     doc["wifiControlUUID"]    = config.wifiControlUUID;
-    doc["doorStateUUID"]      = config.doorStateUUID;
+    doc["doorOpenUUID"]       = config.doorOpenUUID;
 
     doc["wifiApSSID"]     = config.wifiApSSID;
     doc["wifiApPassword"] = config.wifiApPassword;
@@ -71,7 +71,7 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
     String timeSyncUUID       = json["timeSyncUUID"]       | "";
     String alarmTargetUUID    = json["alarmTargetUUID"]    | "";
     String wifiControlUUID    = json["wifiControlUUID"]    | "";
-    String doorStateUUID      = json["doorStateUUID"]      | "";
+    String doorOpenUUID       = json["doorOpenUUID"]       | "";
     String wifiApSSID         = json["wifiApSSID"]         | "";
     String wifiApPassword     = json["wifiApPassword"]     | "";
     String aesKey             = json["aesKey"]             | "";
@@ -86,7 +86,7 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
 
     if (serviceUUID.length() == 0 || characteristicUUID.length() == 0 ||
         timeSyncUUID.length() == 0 || alarmTargetUUID.length() == 0 ||
-        wifiControlUUID.length() == 0 || doorStateUUID.length() == 0)
+        wifiControlUUID.length() == 0 || doorOpenUUID.length() == 0)
     {
         return "Bluetooth UUID fields cannot be empty";
     }
@@ -113,7 +113,7 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
     config.timeSyncUUID       = timeSyncUUID;
     config.alarmTargetUUID    = alarmTargetUUID;
     config.wifiControlUUID    = wifiControlUUID;
-    config.doorStateUUID      = doorStateUUID;
+    config.doorOpenUUID       = doorOpenUUID;
     config.wifiApSSID         = wifiApSSID;
     config.wifiApPassword     = wifiApPassword;
 
