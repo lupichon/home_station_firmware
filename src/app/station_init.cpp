@@ -100,7 +100,7 @@ void Station::initCommunication()
 // Initialize all sensors based on the enabled sensors mask in the device configuration
 void Station::initSensors()
 {
-    pressureSensor.configure(PRESSURE_SEA_LEVEL, deviceConfig.altitudeM);
+    pressureSensor.configure(deviceConfig.pressureAtSeaLevel ? PRESSURE_SEA_LEVEL : PRESSURE_RAW, deviceConfig.altitudeM);
     soundSensor.configure(deviceConfig.soundThresholdRaw);
 
     sensorManager.begin(deviceConfig.enabledSensorsMask);
