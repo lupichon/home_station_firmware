@@ -73,7 +73,13 @@ inline bool MQ2Sensor::begin()
 
 inline bool MQ2Sensor::read(Measurement& m)
 {
-    m.gasRaw = input.read();
+    constexpr int NUM_SAMPLES = 64;
+    uint32_t sum = 0;
+    for (int i = 0; i < NUM_SAMPLES; i++)
+    {
+        sum += input.read();
+    }
+    m.gasRaw = sum / NUM_SAMPLES;
 
     return true;
 }
