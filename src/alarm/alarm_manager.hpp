@@ -1,7 +1,6 @@
 /**
  * @file    alarm_manager.hpp
- * @brief   Manages the device's alarm: arming, dismissing, and triggering the
- *          buzzer when the target epoch time is reached.
+ * @brief   Manages the device's alarm: arming, dismissing, and ringing state.
  * @author  Lucas Pichon
  * @date    2026-08-16
  */
@@ -12,7 +11,6 @@
 #include <functional>
 
 #include "../platform/clock.hpp"
-#include "../ui/buzzer.hpp"
 
 // ============================================================
 // AlarmManager class definition
@@ -26,10 +24,9 @@ class AlarmManager
 
         /**
          * @brief Constructor for AlarmManager.
-         * @param buzzer Reference to the buzzer used to sound the alarm.
-         * @param clock  Reference to the clock used to check the current time.
+         * @param clock Reference to the clock used to check the current time.
          */
-        AlarmManager(Buzzer& buzzer, Clock& clock);
+        AlarmManager(Clock& clock);
 
         /**
          * @brief Initialize the alarm manager with a starting state.
@@ -40,8 +37,8 @@ class AlarmManager
 
         /**
          * @brief Update the alarm state. Must be called periodically (e.g. in the main loop).
-         *        Handles triggering the buzzer when the target time is reached,
-         *        stopping it after the maximum buzzing duration, and clearing
+         *        Handles triggering the alarm when the target time is reached,
+         *        stopping it after the maximum ringing duration, and clearing
          *        the alarm once it has fired or become too late to trigger.
          */
         void update();
@@ -49,12 +46,12 @@ class AlarmManager
         /**
          * @brief Arm the alarm with a new target epoch time.
          * @param targetEpoch Target epoch time at which the alarm should ring.
-         *                    Passing 0 stops the buzzer without arming a new alarm.
+         *                    Passing 0 dismisses the alarm.
          */
         void setAlarm(uint32_t targetEpoch);
 
         /**
-         * @brief Dismiss the current alarm, stopping the buzzer and clearing the alarm state.
+         * @brief Dismiss the current alarm and clear its state.
          */
         void dismiss();
 
@@ -72,7 +69,7 @@ class AlarmManager
 
         /**
          * @brief Check whether the alarm is currently ringing.
-         * @return true if the buzzer is actively ringing for this alarm, false otherwise.
+         * @return true if this alarm is ringing, false otherwise.
          */
         bool isRinging() const;
 
@@ -84,16 +81,15 @@ class AlarmManager
 
     // ── Private members & helpers ───────────────────────────────────────────
     private:
-        Buzzer& buzzer;   // Reference to the buzzer used to sound the alarm
         Clock& clock;     // Reference to the clock used to check the current time
 
-        bool ringing = false;  // Whether the buzzer is currently ringing for this alarm
+        bool ringing = false;  // Whether this alarm is currently ringing
 
         AlarmChangedCallback alarmChangedCallback;  // Callback invoked when the alarm state changes
 
         bool armed = false;           // Whether the alarm is currently armed
         uint32_t targetEpoch = 0;     // Target epoch time at which the alarm should ring
-        uint32_t buzzStartTime = 0;   // millis() timestamp at which the buzzer started ringing
+        uint32_t buzzStartTime = 0;   // millis() timestamp at which the alarm started ringing
 
         static constexpr uint32_t LATE_TOLERANCE_S = 600;         // Max delay (s) after target time during which the alarm can still ring
         static constexpr uint32_t MAX_BUZZER_DURATION_MS = 60000; // Max duration (ms) the buzzer is allowed to ring continuously
@@ -117,8 +113,8 @@ class AlarmManager
 // Constructor
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline AlarmManager::AlarmManager(Buzzer& buzzer, Clock& clock)
-    : buzzer(buzzer), clock(clock)
+inline AlarmManager::AlarmManager(Clock& clock)
+    : clock(clock)
 {
 
 }
@@ -142,8 +138,6 @@ inline void AlarmManager::setAlarm(uint32_t newTargetEpoch)
 {
     if (newTargetEpoch == 0)
     {
-        // A target of 0 simply stops any ongoing buzzing without arming a new alarm
-        buzzer.stop();
         clearAlarm();
         return;
     }
@@ -156,8 +150,6 @@ inline void AlarmManager::setAlarm(uint32_t newTargetEpoch)
 
 inline void AlarmManager::dismiss()
 {
-    // Stop the buzzer and reset the alarm state
-    buzzer.stop();
     clearAlarm();
 }
 
@@ -167,14 +159,9 @@ inline void AlarmManager::dismiss()
 
 inline void AlarmManager::update()
 {
-    if (!armed && buzzer.isActive())
+    if (ringing && millis() - buzzStartTime >= MAX_BUZZER_DURATION_MS)
     {
-        // Safety cutoff: stop the buzzer if it has been ringing too long after being disarmed
-        if (millis() - buzzStartTime >= MAX_BUZZER_DURATION_MS)
-        {
-            buzzer.stop();
-            ringing = false;
-        }
+        ringing = false;
     }
 
     if (!armed || !clock.isSynchronized())
@@ -195,14 +182,13 @@ inline void AlarmManager::update()
 
     if (lateBy <= LATE_TOLERANCE_S)
     {
-        // Still within tolerance: trigger the buzzer
-        buzzer.start();
         buzzStartTime = millis();
         ringing = true;
     }
 
-    // Whether triggered or too late, the alarm is consumed and cleared
-    clearAlarm();
+    armed = false;
+    targetEpoch = 0;
+    notifyChanged();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

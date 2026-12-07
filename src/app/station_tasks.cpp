@@ -25,6 +25,30 @@ void Station::handleScreen()
 void Station::handleBuzzer()
 {
     buzzer.update();
+
+    constexpr uint32_t DOOR_ALERT_THRESHOLD_MS = 10000;
+
+    bool doorAlert  = isSensorEnabled(deviceConfig.enabledSensorsMask, REED_SWITCH_BIT) && doorSensor.isInitialized() && doorSensor.getOpenDurationMs() >= DOOR_ALERT_THRESHOLD_MS;
+    bool alarmAlert = alarmManager.isRinging();
+
+    if (!doorAlert)
+    {
+        buzzerDoorAlertMuted = false;
+    }
+    if (!alarmAlert)
+    {
+        buzzerAlarmAlertMuted = false;
+    }
+
+    bool shouldBuzz = (!buzzerAlarmAlertMuted && alarmAlert) || (!buzzerDoorAlertMuted && doorAlert);
+    if (shouldBuzz && !buzzer.isActive())
+    {
+        buzzer.start();
+    }
+    else if (!shouldBuzz && buzzer.isActive())
+    {
+        buzzer.stop();
+    }
 }
 
 // Handle the background sampling of the sensors that need it (sound, VOC/NOx)
@@ -97,7 +121,15 @@ void Station::handleButton()
     {
         if (buzzer.isActive())
         {
-            alarmManager.dismiss();
+            if (alarmManager.isRinging())
+            {
+                alarmManager.dismiss();
+                buzzerAlarmAlertMuted = true;
+            }
+            else
+            {
+                buzzerDoorAlertMuted = true;
+            }
         }
         else
         {

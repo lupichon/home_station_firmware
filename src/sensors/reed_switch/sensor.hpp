@@ -25,6 +25,11 @@ class ReedSwitchSensor : public Sensor
     private:
         volatile bool doorOpened = false;  // Set from the Bluetooth callback, cleared by read()
 
+        bool trackingOpen = false;                                 // True if the door is currently being tracked as open
+        volatile uint32_t openSinceMs = 0;                         // Timestamp when the door was first detected as open
+        volatile uint32_t lastOpenMessageMs = 0;                   // Timestamp when the last "door open" message was received
+        constexpr static uint32_t OPEN_MESSAGE_TIMEOUT_MS = 2000;  // Timeout for considering the door as no longer open after the last message
+
     // ── Public interface ────────────────────────────────────────────────────
     public:
 
@@ -48,6 +53,17 @@ class ReedSwitchSensor : public Sensor
          * @return true always.
          */
         bool read(Measurement& m) override;
+
+        /**
+         * @brief Update the internal tracking state based on the elapsed time since the last "door open" message.
+         */
+        void update();
+
+        /**
+         * @brief Get the duration for which the door has been open.
+         * @return Duration in milliseconds since the door was first detected as open, or 0 if not open.
+         */
+        uint32_t getOpenDurationMs() const;
 
         /**
          * @brief Format the door state of a measurement for display.
@@ -77,8 +93,20 @@ inline bool ReedSwitchSensor::begin()
 
 inline void ReedSwitchSensor::onStateReceived(bool open)
 {
+    // Update the tracking state based on the received door state.
     if (open)
     {
+        uint32_t now = millis();
+
+        if (!trackingOpen)
+        {
+            // First time the door is detected as open, record the timestamp.
+            trackingOpen = true;
+            openSinceMs = now;
+        }
+        // Update the timestamp of the last "door open" message.
+        lastOpenMessageMs = now;
+
         doorOpened = true;
     }
 }
@@ -91,6 +119,27 @@ inline bool ReedSwitchSensor::read(Measurement& m)
     doorOpened = false;
 
     return true;
+}
+
+inline void ReedSwitchSensor::update()
+{
+    // Check if the door has been open for longer than the allowed timeout and reset tracking if necessary.
+    if (trackingOpen && millis() - lastOpenMessageMs >= OPEN_MESSAGE_TIMEOUT_MS)
+    {
+        trackingOpen = false;
+        lastOpenMessageMs = 0;
+        openSinceMs = 0;
+    }
+}
+
+inline uint32_t ReedSwitchSensor::getOpenDurationMs() const
+{
+    // Return the duration for which the door has been open, or 0 if not open.
+    if (trackingOpen)
+    {
+        return lastOpenMessageMs - openSinceMs;
+    }
+    return 0;
 }
 
 inline const char* ReedSwitchSensor::displayValue(const Measurement& m) const

@@ -215,6 +215,10 @@ class Station
         unsigned long buttonPressStartMs    = 0;
         bool          buttonWifiTriggered   = false;
         bool          buttonRebootTriggered = false;
+        
+        // ---- Buzzer state ----
+        bool buzzerDoorAlertMuted = false;  // Indicates if the buzzer for door alerts is muted
+        bool buzzerAlarmAlertMuted = false; // Indicates if the buzzer for alarm alerts is muted
 
         // ---- Sensor warm-up state ----
         bool warmedUp = false;

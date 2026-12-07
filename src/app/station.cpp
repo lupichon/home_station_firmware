@@ -22,7 +22,7 @@ Station::Station()
       statusLED(rgbLed),
       button(SCREEN_BUTTON_PIN),
       buzzer(BUZZER_PIN, BuzzerType::PASSIVE),
-      alarmManager(buzzer, systemClock),
+      alarmManager(systemClock),
       motionSensor(HC_SR501_PIN),
       soundSensor(MAX9814_PIN),
       obstacleSensor(FC_51_PIN),
