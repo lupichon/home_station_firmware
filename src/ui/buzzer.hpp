@@ -30,8 +30,9 @@ class Buzzer
          * @brief Constructor for Buzzer.
          * @param pin  GPIO pin connected to the buzzer.
          * @param type Type of buzzer (ACTIVE or PASSIVE).
+         * @param toneChannel PWM channel to use for the PASSIVE buzzer (ignored for ACTIVE buzzers).
          */
-        Buzzer(uint8_t pin, BuzzerType type);
+        Buzzer(uint8_t pin, BuzzerType type, uint8_t toneChannel=0);
 
         /**
          * @brief Configure the GPIO pin and ensure the buzzer is silent.
@@ -64,6 +65,7 @@ class Buzzer
     private:
         uint8_t pin;              // GPIO pin connected to the buzzer
         BuzzerType type;          // Type of buzzer (ACTIVE or PASSIVE)
+        uint8_t toneChannel;      // PWM channel for PASSIVE buzzer (ignored for ACTIVE buzzers)
 
         bool running = false;         // Whether the beep pattern is currently running
         bool beepOn = false;          // Whether the buzzer is currently sounding within a cycle
@@ -109,7 +111,7 @@ class Buzzer
 // Constructor
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline Buzzer::Buzzer(uint8_t pin, BuzzerType type) : pin(pin), type(type) {}
+inline Buzzer::Buzzer(uint8_t pin, BuzzerType type, uint8_t toneChannel) : pin(pin), type(type), toneChannel(toneChannel) {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Initialization
@@ -119,6 +121,10 @@ inline void Buzzer::begin()
 {
     pinMode(pin, OUTPUT);
     setPin(false);
+    if (type == BuzzerType::PASSIVE)
+    {
+        setToneChannel(toneChannel);
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
