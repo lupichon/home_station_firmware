@@ -48,6 +48,7 @@ struct DeviceConfig
     // ── Sensors ──────────────────────────────────────────────────────────
     uint16_t enabledSensorsMask = 0x0000;   // Bitmask of enabled sensors (see SensorsBit)
     uint16_t soundThresholdRaw = 0;         // Raw sound threshold value for the MAX9814 sensor
+    uint16_t doorAlertDelaySeconds = 10;    // Delay in seconds before triggering a door alert
     bool pressureAtSeaLevel = false;        // Whether the pressure reading is adjusted to sea level
 
     // ── Communication ────────────────────────────────────────────────────

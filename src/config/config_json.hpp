@@ -24,6 +24,7 @@ inline void configToJson(const DeviceConfig& config, JsonDocument& doc)
     doc["enabledCommsMask"]   = static_cast<unsigned int>(config.enabledCommsMask);
     doc["pressureAtSeaLevel"] = config.pressureAtSeaLevel;
     doc["soundThresholdRaw"]  = static_cast<unsigned int>(config.soundThresholdRaw);
+    doc["doorAlertDelaySeconds"] = static_cast<unsigned int>(config.doorAlertDelaySeconds);
 
     doc["devEui"] = bytesToHex(config.devEui, sizeof(config.devEui));
     doc["appEui"] = bytesToHex(config.appEui, sizeof(config.appEui));
@@ -61,6 +62,7 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
     unsigned int enabledCommsMask   = json["enabledCommsMask"]   | static_cast<unsigned int>(config.enabledCommsMask);
     bool     pressureAtSeaLevel     = json["pressureAtSeaLevel"] | static_cast<bool>(config.pressureAtSeaLevel);
     int      soundThresholdRaw      = json["soundThresholdRaw"]  | static_cast<int>(config.soundThresholdRaw);
+    JsonVariantConst doorAlertDelay = json["doorAlertDelaySeconds"];
 
     String devEui             = json["devEui"]             | "";
     String appEui             = json["appEui"]             | "";
@@ -79,6 +81,7 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
     if (utcOffset < -12 || utcOffset > 14)       return "utcOffset out of range";
     if (altitudeM < -500 || altitudeM > 9000)    return "altitudeM out of range";
     if (soundThresholdRaw < 0 || soundThresholdRaw > 4095) return "soundThresholdRaw out of range";
+    if (!doorAlertDelay.isNull() && (!doorAlertDelay.is<uint16_t>() || doorAlertDelay.as<uint16_t>() == 0)) return "doorAlertDelaySeconds out of range";
     if (!isHexString(devEui, 16))                return "devEui must be 16 hex characters";
     if (!isHexString(appEui, 16))                return "appEui must be 16 hex characters";
     if (!isHexString(appKey, 32))                return "appKey must be 32 hex characters";
@@ -101,6 +104,7 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
     config.enabledCommsMask   = static_cast<uint8_t>(enabledCommsMask);
     config.pressureAtSeaLevel = static_cast<bool>(pressureAtSeaLevel);
     config.soundThresholdRaw  = static_cast<uint16_t>(soundThresholdRaw);
+    if (!doorAlertDelay.isNull()) config.doorAlertDelaySeconds = doorAlertDelay.as<uint16_t>();
 
     hexToBytes(devEui.c_str(), config.devEui, sizeof(config.devEui));
     hexToBytes(appEui.c_str(), config.appEui, sizeof(config.appEui));

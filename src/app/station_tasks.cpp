@@ -26,9 +26,9 @@ void Station::handleBuzzer()
 {
     buzzer.update();
 
-    constexpr uint32_t DOOR_ALERT_THRESHOLD_MS = 10000;
+    uint32_t doorAlertThresholdMs = static_cast<uint32_t>(deviceConfig.doorAlertDelaySeconds) * 1000U;
 
-    bool doorAlert  = isSensorEnabled(deviceConfig.enabledSensorsMask, REED_SWITCH_BIT) && doorSensor.isInitialized() && doorSensor.getOpenDurationMs() >= DOOR_ALERT_THRESHOLD_MS;
+    bool doorAlert  = isSensorEnabled(deviceConfig.enabledSensorsMask, REED_SWITCH_BIT) && doorSensor.isInitialized() && doorSensor.getOpenDurationMs() >= doorAlertThresholdMs;
     bool alarmAlert = alarmManager.isRinging();
 
     if (!doorAlert)

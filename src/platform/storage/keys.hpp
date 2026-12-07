@@ -30,5 +30,6 @@ namespace StorageKeys
     inline constexpr const char* aesKeyKey              = "aesKey";
     inline constexpr const char* altitudeKey            = "altitude";
     inline constexpr const char* soundThresholdRawKey   = "soundThresh";
+    inline constexpr const char* doorAlertDelayKey      = "doAlerDelay";
     inline constexpr const char* pressureAtSeaLevelKey  = "pressSeaLvl";
 }

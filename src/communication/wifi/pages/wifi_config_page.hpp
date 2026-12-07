@@ -479,6 +479,11 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
         </div>
 
         <div class="field">
+            <label for="doorAlertDelaySeconds">Door open alert delay (seconds)</label>
+            <input type="number" id="doorAlertDelaySeconds" name="doorAlertDelaySeconds" min="1" max="65535" step="1">
+        </div>
+
+        <div class="field">
             <label>
                 <input type="checkbox" id="pressureAtSeaLevel">
                 Report sea-level pressure
@@ -628,6 +633,13 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
         }
         markInvalid('soundThresholdRaw', false);
 
+        if (!Number.isInteger(config.doorAlertDelaySeconds) || config.doorAlertDelaySeconds < 1 || config.doorAlertDelaySeconds > 65535) {
+            markInvalid('doorAlertDelaySeconds', true);
+            showAlert('Invalid door alert delay. Must be between 1 and 65535 seconds.', 'error');
+            return false;
+        }
+        markInvalid('doorAlertDelaySeconds', false);
+
         if (!isHex(config.devEui, 16)) {
             markInvalid('devEui', true);
             showAlert('Invalid Dev EUI. Must be exactly 16 hexadecimal characters.', 'error');
@@ -702,6 +714,7 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
             utcOffset:          parseInt(document.getElementById('utcOffset').value),
             altitudeM:          parseInt(document.getElementById('altitudeM').value),
             soundThresholdRaw:  parseInt(document.getElementById('soundThresholdRaw').value),
+            doorAlertDelaySeconds: Number(document.getElementById('doorAlertDelaySeconds').value),
             devEui:             document.getElementById('devEui').value.trim(),
             appEui:             document.getElementById('appEui').value.trim(),
             appKey:             document.getElementById('appKey').value.trim(),
@@ -821,6 +834,7 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
                 setValue('wifiApPassword',     config.wifiApPassword);
                 setValue('aesKey',             config.aesKey);
                 setValue('soundThresholdRaw',  config.soundThresholdRaw);
+                setValue('doorAlertDelaySeconds', config.doorAlertDelaySeconds ?? 10);
                 setSensorsMask(config.enabledSensorsMask ?? 0xFFFF);
                 setCommsMask(config.enabledCommsMask ?? 0x07);
                 document.getElementById('pressureAtSeaLevel').checked = config.pressureAtSeaLevel;
@@ -877,6 +891,7 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
                 setValue('wifiApPassword',     config.wifiApPassword);
                 setValue('aesKey',             config.aesKey);
                 setValue('soundThresholdRaw',  config.soundThresholdRaw);
+                setValue('doorAlertDelaySeconds', config.doorAlertDelaySeconds ?? 10);
                 document.getElementById('pressureAtSeaLevel').checked = !!config.pressureAtSeaLevel;
                 setSensorsMask(config.enabledSensorsMask ?? 0xFFFF);
                 setCommsMask(config.enabledCommsMask ?? 0x07);

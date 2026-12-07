@@ -50,5 +50,6 @@ namespace ConfigDefaults
 
     // ── Sound ────────────────────────────────────────────────────────────
     inline constexpr uint16_t SOUND_THRESHOLD_RAW = 0;
+    inline constexpr uint16_t DOOR_ALERT_DELAY_SECONDS = 10;  
     
 }
