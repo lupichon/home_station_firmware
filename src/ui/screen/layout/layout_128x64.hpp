@@ -37,6 +37,7 @@ class Layout128x64 : public ScreenLayout
             SOUND,
             OBSTACLE,
             VIBRATION,
+            DOORSTATE,
             VERSION,
             COUNT
         };
@@ -126,6 +127,12 @@ class Layout128x64 : public ScreenLayout
          * @param detected true if vibration is currently detected, false otherwise.
          */
         void displayVibration(ScreenInterface& driver, bool detected);
+
+        /**
+         * @brief Render the DOORSTATE page.
+         * @param detected true if the door is currently open, false otherwise.
+         */
+        void displayDoorState(ScreenInterface& driver, bool detected);
 
         /**
          * @brief Render the VERSION page.
@@ -233,6 +240,10 @@ inline void Layout128x64::renderPage(ScreenInterface& driver, uint8_t pageIndex,
 
         case Page::VIBRATION:
             displayVibration(driver, measurement.vibration);
+            break;
+
+        case Page::DOORSTATE:
+            displayDoorState(driver, measurement.doorOpen);
             break;
 
         case Page::VERSION:
@@ -378,6 +389,11 @@ inline void Layout128x64::displayObstacle(ScreenInterface& driver, bool detected
 inline void Layout128x64::displayVibration(ScreenInterface& driver, bool detected)
 {
     displayState(driver, "Vibration", "DETECTED", "NONE", detected);
+}
+
+inline void Layout128x64::displayDoorState(ScreenInterface& driver, bool detected)
+{
+    displayState(driver, "Door", "OPEN", "CLOSED", detected);
 }
 
 inline void Layout128x64::displayVersion(ScreenInterface& driver, const char* version)
