@@ -54,6 +54,12 @@ class InterruptSensor : public Sensor
          * @return true if the GPIO supports interrupts, false otherwise.
          */
         bool begin() override;
+
+        /**
+         * @brief Get the number of events detected since the last read.
+         * @return Number of events since the last call to consumeEvent().
+         */
+        uint32_t getEventCountSinceLastRead() const;
 };
 
 
@@ -77,4 +83,9 @@ inline bool InterruptSensor::begin()
 inline bool InterruptSensor::consumeEvent()
 {
     return input.consumeEvent();
+}
+
+inline uint32_t InterruptSensor::getEventCountSinceLastRead() const
+{
+    return input.getEventCountSinceLastRead();
 }

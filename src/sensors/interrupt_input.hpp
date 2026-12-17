@@ -29,6 +29,7 @@ class InterruptInput
         bool useLevel;    // Whether a pin still at its active level counts as an event
 
         volatile bool eventDetected = false;  // Set by the interrupt, cleared by consumeEvent()
+        volatile uint32_t eventCountSinceLastRead;  // Number of events since the last read
 
         static void IRAM_ATTR handleInterrupt(void* arg);
 
@@ -54,6 +55,12 @@ class InterruptInput
          *         output is still at its active level (when useLevel is set).
          */
         bool consumeEvent();
+
+        /**
+         * @brief Get the number of events detected since the last read.
+         * @return Number of events since the last call to consumeEvent().
+         */
+        uint32_t getEventCountSinceLastRead() const;
 };
 
 
@@ -64,7 +71,8 @@ class InterruptInput
 inline InterruptInput::InterruptInput(int pin, int activeLevel, bool useLevel)
     : pin(pin),
       activeLevel(activeLevel),
-      useLevel(useLevel)
+      useLevel(useLevel), 
+      eventCountSinceLastRead(0)
 {
 }
 
@@ -92,7 +100,9 @@ inline bool InterruptInput::begin()
 
 inline void IRAM_ATTR InterruptInput::handleInterrupt(void* arg)
 {
-    static_cast<InterruptInput*>(arg)->eventDetected = true;
+    InterruptInput* self = static_cast<InterruptInput*>(arg);
+    self->eventDetected = true;
+    self->eventCountSinceLastRead++;
 }
 
 inline bool InterruptInput::consumeEvent()
@@ -100,6 +110,12 @@ inline bool InterruptInput::consumeEvent()
     bool active = eventDetected || (useLevel && digitalRead(pin) == activeLevel);
 
     eventDetected = false;
+    eventCountSinceLastRead = 0;
 
     return active;
+}
+
+inline uint32_t InterruptInput::getEventCountSinceLastRead() const
+{
+    return eventCountSinceLastRead;
 }

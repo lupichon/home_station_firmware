@@ -40,6 +40,12 @@ struct Measurement
     bool obstacle      = false;     // Whether an obstacle was detected
     bool vibration     = false;     // Whether vibration was detected
     bool doorOpen      = false;     // Whether the door was opened
+
+    uint32_t motionCount     = 0;     // Number of motion events since the last read
+    uint32_t soundDurationMs = 0;    // Longest continuous sound detection observed since the last read, in milliseconds
+    uint32_t obstacleCount   = 0;     // Number of obstacle events since the last read
+    uint32_t vibrationCount  = 0;     // Number of vibration events since the last read
+    uint32_t doorOpenCount   = 0;     // Number of door open events since the last read
 };
 
 // ============================================================
@@ -67,6 +73,40 @@ struct RunningAverage
     void  reset()     { sum = 0.0f; count = 0; }
 };
 
+struct EventCounter
+{ 
+    uint32_t threshold;
+    uint32_t count = 0; 
+
+    EventCounter(uint32_t threshold): threshold(threshold) {}
+
+    void add(uint32_t counterEvent)
+    {
+        count += counterEvent;
+    }
+
+    bool get() const { return count >= threshold; }
+    uint32_t getCount() const { return count; }
+    void reset() { count = 0; }
+};
+
+struct MaxValue
+{
+    uint32_t threshold; 
+    uint32_t maximum = 0;
+
+    MaxValue(uint32_t threshold): threshold(threshold) {}
+
+    void add(uint32_t value)
+    {
+        if (value > maximum) maximum = value;
+    }
+
+    bool get() const { return maximum >= threshold; }
+    uint32_t getMaximum() const { return maximum; }
+    void reset() { maximum = 0; }
+};
+
 /**
  * @brief Accumulates Measurements between two transmissions and produces
  *        their average. Booleans are OR-ed (event seen at least once).
@@ -74,13 +114,21 @@ struct RunningAverage
  */
 struct MeasurementAccumulator
 {
+    constexpr static uint32_t MOTION_THRESHOLD    = 3,
+                              OBSTACLE_THRESHOLD  = 1,
+                              VIBRATION_THRESHOLD = 1,
+                              DOOR_OPEN_THRESHOLD = 1,
+                              SOUND_THRESHOLD_MS  = 50;
+
     uint32_t lastTimestamp = 0;
     uint32_t lastAcquiredMs = 0;  
 
     RunningAverage temperature, humidity, luminosity, pressure;
     RunningAverage co2, gasRaw, vocIndex, noxIndex;
 
-    bool motion = false, sound = false, obstacle = false, vibration = false, doorOpen = false;
+    EventCounter motion{MOTION_THRESHOLD}, obstacle{OBSTACLE_THRESHOLD}, vibration{VIBRATION_THRESHOLD}, doorOpen{DOOR_OPEN_THRESHOLD};
+    
+    MaxValue sound{SOUND_THRESHOLD_MS};
 
     void add(const Measurement& m)
     {
@@ -97,11 +145,11 @@ struct MeasurementAccumulator
         vocIndex.add(m.vocIndex);
         noxIndex.add(m.noxIndex);
 
-        motion    |= m.motion;
-        sound     |= m.sound;
-        obstacle  |= m.obstacle;
-        vibration |= m.vibration;
-        doorOpen  |= m.doorOpen;
+        if(m.motion)     motion.add(m.motionCount);
+        if(m.sound)      sound.add(m.soundDurationMs);
+        if(m.obstacle)   obstacle.add(m.obstacleCount);
+        if(m.vibration)  vibration.add(m.vibrationCount);
+        if(m.doorOpen)   doorOpen.add(m.doorOpenCount);
     }
 
     bool empty() const
@@ -110,7 +158,7 @@ struct MeasurementAccumulator
                luminosity.count  == 0 && pressure.count == 0 &&
                co2.count == 0 && gasRaw.count == 0 &&
                vocIndex.count == 0 && noxIndex.count == 0 &&
-               !motion && !sound && !obstacle && !vibration && !doorOpen;
+               !motion.get() && !sound.get() && !obstacle.get() && !vibration.get() && !doorOpen.get();
     }
 
     Measurement average() const
@@ -126,11 +174,11 @@ struct MeasurementAccumulator
         m.gasRaw      = gasRaw.count   ? (uint16_t)lroundf(gasRaw.get())   : 0;
         m.vocIndex    = vocIndex.count ? (uint16_t)lroundf(vocIndex.get()) : 0;
         m.noxIndex    = noxIndex.count ? (uint16_t)lroundf(noxIndex.get()) : 0;
-        m.motion      = motion;
-        m.sound       = sound;
-        m.obstacle    = obstacle;
-        m.vibration   = vibration;
-        m.doorOpen    = doorOpen;
+        m.motion      = motion.get();
+        m.sound       = sound.get();
+        m.obstacle    = obstacle.get();
+        m.vibration   = vibration.get();
+        m.doorOpen    = doorOpen.get();
         return m;
     }
 
@@ -147,11 +195,11 @@ struct MeasurementAccumulator
         DEBUG_PRINT("Gas Raw: ");      DEBUG_PRINT("Count: "); DEBUG_PRINT(gasRaw.getCount());       DEBUG_PRINT(" Sum: "); DEBUG_PRINT(gasRaw.getSum());      DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(gasRaw.get());
         DEBUG_PRINT("VOC Index: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(vocIndex.getCount());     DEBUG_PRINT(" Sum: "); DEBUG_PRINT(vocIndex.getSum());    DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(vocIndex.get());
         DEBUG_PRINT("NOx Index: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(noxIndex.getCount());     DEBUG_PRINT(" Sum: "); DEBUG_PRINT(noxIndex.getSum());    DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(noxIndex.get());
-        DEBUG_PRINT("Motion: ");       DEBUG_PRINTLN(motion);
-        DEBUG_PRINT("Sound: ");        DEBUG_PRINTLN(sound);
-        DEBUG_PRINT("Obstacle: ");     DEBUG_PRINTLN(obstacle);
-        DEBUG_PRINT("Vibration: ");    DEBUG_PRINTLN(vibration);
-        DEBUG_PRINT("Door Open: ");    DEBUG_PRINTLN(doorOpen);
+        DEBUG_PRINT("Motion: ");       DEBUG_PRINT("Count: "); DEBUG_PRINT(motion.getCount());       DEBUG_PRINT(" value: "); DEBUG_PRINTLN(motion.get());
+        DEBUG_PRINT("Sound: ");        DEBUG_PRINT("Maxi: ");  DEBUG_PRINT(sound.getMaximum());      DEBUG_PRINT(" value: "); DEBUG_PRINTLN(sound.get());
+        DEBUG_PRINT("Obstacle: ");     DEBUG_PRINT("Count: "); DEBUG_PRINT(obstacle.getCount());     DEBUG_PRINT(" value: "); DEBUG_PRINTLN(obstacle.get());
+        DEBUG_PRINT("Vibration: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(vibration.getCount());    DEBUG_PRINT(" value: "); DEBUG_PRINTLN(vibration.get());
+        DEBUG_PRINT("Door Open: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(doorOpen.getCount());     DEBUG_PRINT(" value: "); DEBUG_PRINTLN(doorOpen.get());
     }
     #endif // DEBUG_ENABLE
 };
@@ -197,4 +245,9 @@ inline void clearMeasurement(Measurement& measurement)
     measurement.obstacle    = false;
     measurement.vibration   = false;
     measurement.doorOpen    = false;
+    measurement.motionCount    = 0;
+    measurement.soundDurationMs = 0;
+    measurement.obstacleCount  = 0;
+    measurement.vibrationCount = 0;
+    measurement.doorOpenCount  = 0;
 }

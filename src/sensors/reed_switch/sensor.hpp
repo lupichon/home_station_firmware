@@ -24,6 +24,7 @@ class ReedSwitchSensor : public Sensor
     // ── Private members ───────────────────────────────────────────────────
     private:
         volatile bool doorOpened = false;  // Set from the Bluetooth callback, cleared by read()
+        volatile uint32_t doorOpenEventCountSinceLastRead = 0;  // Number of door open events since the last read
 
         bool trackingOpen = false;                                 // True if the door is currently being tracked as open
         volatile uint32_t openSinceMs = 0;                         // Timestamp when the door was first detected as open
@@ -103,6 +104,7 @@ inline void ReedSwitchSensor::onStateReceived(bool open)
             // First time the door is detected as open, record the timestamp.
             trackingOpen = true;
             openSinceMs = now;
+            doorOpenEventCountSinceLastRead++;
         }
         // Update the timestamp of the last "door open" message.
         lastOpenMessageMs = now;
@@ -114,9 +116,11 @@ inline void ReedSwitchSensor::onStateReceived(bool open)
 inline bool ReedSwitchSensor::read(Measurement& m)
 {
     m.doorOpen = doorOpened;
+    m.doorOpenCount = doorOpenEventCountSinceLastRead;
 
     // Reset the event flag after it has been consumed
     doorOpened = false;
+    doorOpenEventCountSinceLastRead = 0;
 
     return true;
 }

@@ -63,6 +63,7 @@ inline FC51Sensor::FC51Sensor(int pin)
 inline bool FC51Sensor::read(Measurement& m)
 {
     // Copy the obstacle event into the Measurement structure
+    m.obstacleCount = getEventCountSinceLastRead();
     m.obstacle = consumeEvent();
 
     return true;

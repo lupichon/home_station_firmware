@@ -24,6 +24,10 @@ class MAX9814Sensor : public Sensor
         int threshold = 1000; // Minimum signal amplitude required to trigger sound detection
 
         bool soundDetected = false; // Indicates whether sound has been detected since the last read
+        bool soundAboveThreshold = false;       // Indicates whether the sound signal is currently above the configured threshold
+        unsigned long soundStartMs = 0;         // Timestamp marking the start of the current sound event
+        unsigned long soundDurationMs = 0;      // Duration of the current sound event in milliseconds
+        unsigned long maxSoundDurationMs = 0;   // Longest sound duration observed since the last read
 
         static constexpr unsigned long WINDOW_MS = 60; // Duration of the sound sampling window in milliseconds
         static constexpr uint8_t BUCKET_COUNT = 6;     // Number of buckets for sound sampling within the window
@@ -62,8 +66,8 @@ class MAX9814Sensor : public Sensor
         bool begin() override;
 
         /**
-         * @brief Read and consume the current sound detection event.
-         * @param m Measurement that receives the sound state.
+         * @brief Read and consume the sound detection event and maximum duration.
+         * @param m Measurement that receives the sound state and maximum duration.
          * @return true after the sound state has been read.
          */
         bool read(Measurement& m) override;
@@ -101,6 +105,10 @@ inline bool MAX9814Sensor::begin()
         bucketMax[i] = 0;
         bucketMin[i] = AnalogInput::MAX_VALUE;
     }
+    soundAboveThreshold = false;
+    soundStartMs = 0;
+    soundDurationMs = 0;
+    maxSoundDurationMs = 0;
     bucketStart = millis();
 
     initialized = true;
@@ -132,6 +140,26 @@ inline void MAX9814Sensor::update()
         if (maxValue - minValue > threshold)
         {
             soundDetected = true;
+
+            // If the sound just crossed the threshold, mark the start time of this sound event.
+            if (!soundAboveThreshold)
+            {
+                soundAboveThreshold = true;
+                soundStartMs = now;
+            }
+
+            // Update the duration of the current sound event.
+            soundDurationMs = now - soundStartMs;
+            if (soundDurationMs > maxSoundDurationMs)
+            {
+                // Record the new maximum sound duration.
+                maxSoundDurationMs = soundDurationMs;
+            }
+        }
+        else
+        {
+            soundAboveThreshold = false;
+            soundDurationMs = 0;
         }
 
         // Move to the next bucket, overwriting the oldest one
@@ -144,10 +172,11 @@ inline void MAX9814Sensor::update()
 
 inline bool MAX9814Sensor::read(Measurement& m)
 {
+    m.soundDurationMs = maxSoundDurationMs;
     m.sound = soundDetected;
 
-    // Reset the event flag after it has been consumed
     soundDetected = false;
+    maxSoundDurationMs = soundDurationMs;
 
     return true;
 }
