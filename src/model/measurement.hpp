@@ -53,60 +53,82 @@ struct Measurement
 // ============================================================
 
 /**
+ * @brief Generic interface for accumulators that process input values and produce an output.
+ * 
+ * @tparam Input Type of the input values to be accumulated.
+ * @tparam Output Type of the output produced by the accumulator.
+ */
+template<typename Input, typename Output>
+struct Accumulator
+{
+    virtual ~Accumulator() = default;
+    virtual void add(Input value) = 0;
+    virtual Output get() const = 0;
+    virtual void reset() = 0;
+};
+
+/**
  * @brief Running sum and sample count for one numeric field.
  */
-struct RunningAverage
+struct RunningAverage : public Accumulator<float, float>
 {
     float    sum   = 0.0f;
     uint32_t count = 0;
 
-    void add(float value)
+    void add(float value) override
     {
         if (isnan(value)) return;
         sum += value;
         count++;
     }
 
-    float get() const { return count ? sum / count : NAN; }
+    float get() const override { return count ? sum / count : NAN; }
     uint32_t getCount() const { return count; }
     float getSum() const { return sum; }
-    void  reset()     { sum = 0.0f; count = 0; }
+    void  reset() override { sum = 0.0f; count = 0; }
 };
 
-struct EventCounter
-{ 
-    uint32_t threshold;
-    uint32_t count = 0; 
-
-    EventCounter(uint32_t threshold=0): threshold(threshold) {}
-    void setThreshold(uint32_t threshold) { this->threshold = threshold; }
-
-    void add(uint32_t counterEvent)
-    {
-        count += counterEvent;
-    }
-
-    bool get() const { return count!=0 && count >= threshold; }
-    uint32_t getCount() const { return count; }
-    void reset() { count = 0; }
-};
-
-struct MaxValue
+/**
+ * @brief Accumulator that triggers when a threshold is reached.
+ */
+struct ThresholdAccumulator : public Accumulator<uint32_t, bool>
 {
-    uint32_t threshold; 
-    uint32_t maximum = 0;
+    uint32_t threshold;
+    uint32_t value = 0;
 
-    MaxValue(uint32_t threshold=0): threshold(threshold) {}
-    void setThreshold(uint32_t threshold){ this->threshold = threshold; }
+    ThresholdAccumulator(uint32_t threshold=0): threshold(threshold) {}
 
-    void add(uint32_t value)
+    void add(uint32_t value) override = 0;
+    void setThreshold(uint32_t threshold) { this->threshold = threshold; }
+    bool get() const override { return value!=0 && value >= threshold; }
+    uint32_t getValue() const { return value; }
+    void reset() override { value = 0; }
+};
+
+/**
+ * @brief Accumulator for counting events until a threshold is reached.
+ */
+struct EventCounter : public ThresholdAccumulator
+{
+    EventCounter(uint32_t threshold=0): ThresholdAccumulator(threshold) {}
+
+    void add(uint32_t counterEvent) override
     {
-        if (value > maximum) maximum = value;
+        value += counterEvent;
     }
+};
 
-    bool get() const { return maximum!=0 && maximum >= threshold; }
-    uint32_t getMaximum() const { return maximum; }
-    void reset() { maximum = 0; }
+/**
+ * @brief Accumulator for tracking the maximum value until a threshold is reached.
+ */
+struct MaxValue : public ThresholdAccumulator
+{
+    MaxValue(uint32_t threshold=0): ThresholdAccumulator(threshold) {}
+
+    void add(uint32_t value) override
+    {
+        if (value > this->value) this->value = value;
+    }
 };
 
 /**
@@ -198,11 +220,11 @@ struct MeasurementAccumulator
         DEBUG_PRINT("Gas Raw: ");      DEBUG_PRINT("Count: "); DEBUG_PRINT(gasRaw.getCount());       DEBUG_PRINT(" Sum: "); DEBUG_PRINT(gasRaw.getSum());      DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(gasRaw.get());
         DEBUG_PRINT("VOC Index: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(vocIndex.getCount());     DEBUG_PRINT(" Sum: "); DEBUG_PRINT(vocIndex.getSum());    DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(vocIndex.get());
         DEBUG_PRINT("NOx Index: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(noxIndex.getCount());     DEBUG_PRINT(" Sum: "); DEBUG_PRINT(noxIndex.getSum());    DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(noxIndex.get());
-        DEBUG_PRINT("Motion: ");       DEBUG_PRINT("Count: "); DEBUG_PRINT(motion.getCount());       DEBUG_PRINT(" value: "); DEBUG_PRINTLN(motion.get());
-        DEBUG_PRINT("Sound: ");        DEBUG_PRINT("Maxi: ");  DEBUG_PRINT(sound.getMaximum());      DEBUG_PRINT(" value: "); DEBUG_PRINTLN(sound.get());
-        DEBUG_PRINT("Obstacle: ");     DEBUG_PRINT("Count: "); DEBUG_PRINT(obstacle.getCount());     DEBUG_PRINT(" value: "); DEBUG_PRINTLN(obstacle.get());
-        DEBUG_PRINT("Vibration: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(vibration.getCount());    DEBUG_PRINT(" value: "); DEBUG_PRINTLN(vibration.get());
-        DEBUG_PRINT("Door Open: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(doorOpen.getCount());     DEBUG_PRINT(" value: "); DEBUG_PRINTLN(doorOpen.get());
+        DEBUG_PRINT("Motion: ");       DEBUG_PRINT("Count: "); DEBUG_PRINT(motion.getValue());       DEBUG_PRINT(" value: "); DEBUG_PRINTLN(motion.get());
+        DEBUG_PRINT("Sound: ");        DEBUG_PRINT("Maxi: ");  DEBUG_PRINT(sound.getValue());        DEBUG_PRINT(" value: "); DEBUG_PRINTLN(sound.get());
+        DEBUG_PRINT("Obstacle: ");     DEBUG_PRINT("Count: "); DEBUG_PRINT(obstacle.getValue());     DEBUG_PRINT(" value: "); DEBUG_PRINTLN(obstacle.get());
+        DEBUG_PRINT("Vibration: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(vibration.getValue());    DEBUG_PRINT(" value: "); DEBUG_PRINTLN(vibration.get());
+        DEBUG_PRINT("Door Open: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(doorOpen.getValue());     DEBUG_PRINT(" value: "); DEBUG_PRINTLN(doorOpen.get());
     }
     #endif // DEBUG_ENABLE
 };
