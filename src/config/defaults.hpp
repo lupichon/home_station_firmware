@@ -51,5 +51,12 @@ namespace ConfigDefaults
     // ── Sound ────────────────────────────────────────────────────────────
     inline constexpr uint16_t SOUND_THRESHOLD_RAW = 0;
     inline constexpr uint16_t DOOR_ALERT_DELAY_SECONDS = 10;  
+
+    // ── LoRaWAN event filters ────────────────────────────────────────────
+    inline constexpr uint16_t MOTION_EVENT_THRESHOLD      = 3;
+    inline constexpr uint16_t OBSTACLE_EVENT_THRESHOLD    = 1;
+    inline constexpr uint16_t VIBRATION_EVENT_THRESHOLD   = 1;
+    inline constexpr uint16_t DOOR_OPEN_EVENT_THRESHOLD   = 1;
+    inline constexpr uint16_t SOUND_DURATION_THRESHOLD_MS = 50;
     
 }

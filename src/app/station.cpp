@@ -61,6 +61,7 @@ void Station::setup()
     initAlarmManager();
     initCommunication();
     initSensors();
+    initAccumulator();
 
     #if DEBUG_ENABLE
     printDebugInfo();

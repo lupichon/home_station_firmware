@@ -46,10 +46,15 @@ struct DeviceConfig
     String wifiApPassword;   // Password of the WiFi access point
 
     // ── Sensors ──────────────────────────────────────────────────────────
-    uint16_t enabledSensorsMask = 0x0000;   // Bitmask of enabled sensors (see SensorsBit)
-    uint16_t soundThresholdRaw = 0;         // Raw sound threshold value for the MAX9814 sensor
-    uint16_t doorAlertDelaySeconds = 10;    // Delay in seconds before triggering a door alert
-    bool pressureAtSeaLevel = false;        // Whether the pressure reading is adjusted to sea level
+    uint16_t enabledSensorsMask;            // Bitmask of enabled sensors (see SensorsBit)
+    uint16_t soundThresholdRaw;             // Raw sound threshold value for the MAX9814 sensor
+    uint16_t doorAlertDelaySeconds;         // Delay in seconds before triggering a door alert
+    bool pressureAtSeaLevel;                // Whether the pressure reading is adjusted to sea level
+    uint16_t motionEventThreshold;          // Motion event threshold
+    uint16_t obstacleEventThreshold;        // Obstacle event threshold
+    uint16_t vibrationEventThreshold;       // Vibration event threshold
+    uint16_t doorOpenEventThreshold;        // Door open event threshold
+    uint16_t soundDurationThresholdMs;      // Sound duration threshold in milliseconds
 
     // ── Communication ────────────────────────────────────────────────────
     uint8_t enabledCommsMask = 0x00; // Bitmask of enabled communication interfaces (see CommsBit)

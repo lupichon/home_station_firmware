@@ -122,6 +122,7 @@ class Station
         void initCommunication();
         void initSensors();
         void initWatchdog();
+        void initAccumulator();
 
         // ---- Callbacks (station_callbacks.cpp) ----
         void setAlarmManagerCallbacks();

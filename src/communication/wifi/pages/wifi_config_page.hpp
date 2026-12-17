@@ -484,6 +484,32 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
         </div>
 
         <div class="field">
+            <label for="motionEventThreshold">LoRaWAN motion threshold (HC-SR501, events)</label>
+            <input type="number" id="motionEventThreshold" min="1" max="65535" step="1">
+        </div>
+
+        <div class="field">
+            <label for="obstacleEventThreshold">LoRaWAN obstacle threshold (FC-51, events)</label>
+            <input type="number" id="obstacleEventThreshold" min="1" max="65535" step="1">
+        </div>
+
+        <div class="field">
+            <label for="vibrationEventThreshold">LoRaWAN vibration threshold (SW-420, events)</label>
+            <input type="number" id="vibrationEventThreshold" min="1" max="65535" step="1">
+        </div>
+
+        <div class="field">
+            <label for="doorOpenEventThreshold">LoRaWAN door opening threshold (events)</label>
+            <input type="number" id="doorOpenEventThreshold" min="1" max="65535" step="1">
+        </div>
+
+        <div class="field">
+            <label for="soundDurationThresholdMs">LoRaWAN sound duration threshold (MAX9814, ms)</label>
+            <input type="number" id="soundDurationThresholdMs" min="1" max="65535" step="1">
+            <p class="hint">Minimum continuous sound detection duration; separate from the raw ADC threshold above.</p>
+        </div>
+
+        <div class="field">
             <label>
                 <input type="checkbox" id="pressureAtSeaLevel">
                 Report sea-level pressure
@@ -640,6 +666,15 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
         }
         markInvalid('doorAlertDelaySeconds', false);
 
+        for (const field of ['motionEventThreshold', 'obstacleEventThreshold', 'vibrationEventThreshold', 'doorOpenEventThreshold', 'soundDurationThresholdMs']) {
+            if (!Number.isInteger(config[field]) || config[field] < 1 || config[field] > 65535) {
+                markInvalid(field, true);
+                showAlert('Invalid LoRaWAN sensor threshold. Must be between 1 and 65535.', 'error');
+                return false;
+            }
+            markInvalid(field, false);
+        }
+
         if (!isHex(config.devEui, 16)) {
             markInvalid('devEui', true);
             showAlert('Invalid Dev EUI. Must be exactly 16 hexadecimal characters.', 'error');
@@ -715,6 +750,11 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
             altitudeM:          parseInt(document.getElementById('altitudeM').value),
             soundThresholdRaw:  parseInt(document.getElementById('soundThresholdRaw').value),
             doorAlertDelaySeconds: Number(document.getElementById('doorAlertDelaySeconds').value),
+            motionEventThreshold: Number(document.getElementById('motionEventThreshold').value),
+            obstacleEventThreshold: Number(document.getElementById('obstacleEventThreshold').value),
+            vibrationEventThreshold: Number(document.getElementById('vibrationEventThreshold').value),
+            doorOpenEventThreshold: Number(document.getElementById('doorOpenEventThreshold').value),
+            soundDurationThresholdMs: Number(document.getElementById('soundDurationThresholdMs').value),
             devEui:             document.getElementById('devEui').value.trim(),
             appEui:             document.getElementById('appEui').value.trim(),
             appKey:             document.getElementById('appKey').value.trim(),
@@ -835,6 +875,11 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
                 setValue('aesKey',             config.aesKey);
                 setValue('soundThresholdRaw',  config.soundThresholdRaw);
                 setValue('doorAlertDelaySeconds', config.doorAlertDelaySeconds ?? 10);
+                setValue('motionEventThreshold', config.motionEventThreshold);
+                setValue('obstacleEventThreshold', config.obstacleEventThreshold);
+                setValue('vibrationEventThreshold', config.vibrationEventThreshold);
+                setValue('doorOpenEventThreshold', config.doorOpenEventThreshold);
+                setValue('soundDurationThresholdMs', config.soundDurationThresholdMs);
                 setSensorsMask(config.enabledSensorsMask ?? 0xFFFF);
                 setCommsMask(config.enabledCommsMask ?? 0x07);
                 document.getElementById('pressureAtSeaLevel').checked = config.pressureAtSeaLevel;
@@ -892,6 +937,9 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
                 setValue('aesKey',             config.aesKey);
                 setValue('soundThresholdRaw',  config.soundThresholdRaw);
                 setValue('doorAlertDelaySeconds', config.doorAlertDelaySeconds ?? 10);
+                for (const field of ['motionEventThreshold', 'obstacleEventThreshold', 'vibrationEventThreshold', 'doorOpenEventThreshold', 'soundDurationThresholdMs']) {
+                    if (field in config) setValue(field, config[field]);
+                }
                 document.getElementById('pressureAtSeaLevel').checked = !!config.pressureAtSeaLevel;
                 setSensorsMask(config.enabledSensorsMask ?? 0xFFFF);
                 setCommsMask(config.enabledCommsMask ?? 0x07);

@@ -25,6 +25,11 @@ inline void configToJson(const DeviceConfig& config, JsonDocument& doc)
     doc["pressureAtSeaLevel"] = config.pressureAtSeaLevel;
     doc["soundThresholdRaw"]  = static_cast<unsigned int>(config.soundThresholdRaw);
     doc["doorAlertDelaySeconds"] = static_cast<unsigned int>(config.doorAlertDelaySeconds);
+    doc["motionEventThreshold"]     = config.motionEventThreshold;
+    doc["obstacleEventThreshold"]   = config.obstacleEventThreshold;
+    doc["vibrationEventThreshold"]  = config.vibrationEventThreshold;
+    doc["doorOpenEventThreshold"]   = config.doorOpenEventThreshold;
+    doc["soundDurationThresholdMs"] = config.soundDurationThresholdMs;
 
     doc["devEui"] = bytesToHex(config.devEui, sizeof(config.devEui));
     doc["appEui"] = bytesToHex(config.appEui, sizeof(config.appEui));
@@ -47,7 +52,7 @@ inline void configToJson(const DeviceConfig& config, JsonDocument& doc)
 /**
  * @brief Validate a JSON configuration and apply it to a DeviceConfig.
  *
- * The altitude and the two masks keep their current value when absent.
+ * All fields written by configToJson are required and must have valid types.
  * The configuration is left untouched if validation fails.
  *
  * @param json   JSON object submitted by the client.
@@ -56,70 +61,90 @@ inline void configToJson(const DeviceConfig& config, JsonDocument& doc)
  */
 inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
 {
-    int          utcOffset          = json["utcOffset"]          | -128;
-    int          altitudeM          = json["altitudeM"]          | static_cast<int>(config.altitudeM);
-    unsigned int enabledSensorsMask = json["enabledSensorsMask"] | static_cast<unsigned int>(config.enabledSensorsMask);
-    unsigned int enabledCommsMask   = json["enabledCommsMask"]   | static_cast<unsigned int>(config.enabledCommsMask);
-    bool     pressureAtSeaLevel     = json["pressureAtSeaLevel"] | static_cast<bool>(config.pressureAtSeaLevel);
-    int      soundThresholdRaw      = json["soundThresholdRaw"]  | static_cast<int>(config.soundThresholdRaw);
-    JsonVariantConst doorAlertDelay = json["doorAlertDelaySeconds"];
+    JsonVariantConst utcOffset                  = json["utcOffset"];
+    JsonVariantConst altitudeM                  = json["altitudeM"];
+    JsonVariantConst enabledSensorsMask         = json["enabledSensorsMask"];
+    JsonVariantConst enabledCommsMask           = json["enabledCommsMask"];
+    JsonVariantConst pressureAtSeaLevel         = json["pressureAtSeaLevel"];
+    JsonVariantConst soundThresholdRaw          = json["soundThresholdRaw"];
+    JsonVariantConst doorAlertDelay             = json["doorAlertDelaySeconds"];
+    JsonVariantConst motionEventThreshold       = json["motionEventThreshold"];
+    JsonVariantConst obstacleEventThreshold     = json["obstacleEventThreshold"];
+    JsonVariantConst vibrationEventThreshold    = json["vibrationEventThreshold"];
+    JsonVariantConst doorOpenEventThreshold     = json["doorOpenEventThreshold"];
+    JsonVariantConst soundDurationThresholdMs   = json["soundDurationThresholdMs"];
+    JsonVariantConst devEui                     = json["devEui"];
+    JsonVariantConst appEui                     = json["appEui"];
+    JsonVariantConst appKey                     = json["appKey"];
+    JsonVariantConst bleDeviceName              = json["bleDeviceName"];
+    JsonVariantConst serviceUUID                = json["serviceUUID"];
+    JsonVariantConst characteristicUUID         = json["characteristicUUID"];
+    JsonVariantConst timeSyncUUID               = json["timeSyncUUID"];
+    JsonVariantConst alarmTargetUUID            = json["alarmTargetUUID"];
+    JsonVariantConst wifiControlUUID            = json["wifiControlUUID"];
+    JsonVariantConst doorOpenUUID               = json["doorOpenUUID"];
+    JsonVariantConst wifiApSSID                 = json["wifiApSSID"];
+    JsonVariantConst wifiApPassword             = json["wifiApPassword"];
+    JsonVariantConst aesKey                     = json["aesKey"];
 
-    String devEui             = json["devEui"]             | "";
-    String appEui             = json["appEui"]             | "";
-    String appKey             = json["appKey"]             | "";
-    String bleDeviceName      = json["bleDeviceName"]      | "";
-    String serviceUUID        = json["serviceUUID"]        | "";
-    String characteristicUUID = json["characteristicUUID"] | "";
-    String timeSyncUUID       = json["timeSyncUUID"]       | "";
-    String alarmTargetUUID    = json["alarmTargetUUID"]    | "";
-    String wifiControlUUID    = json["wifiControlUUID"]    | "";
-    String doorOpenUUID       = json["doorOpenUUID"]       | "";
-    String wifiApSSID         = json["wifiApSSID"]         | "";
-    String wifiApPassword     = json["wifiApPassword"]     | "";
-    String aesKey             = json["aesKey"]             | "";
+    if (!utcOffset.is<int8_t>() || utcOffset.as<int8_t>() < -12 || utcOffset.as<int8_t>() > 14) return "utcOffset out of range";
+    if (!altitudeM.is<int16_t>() || altitudeM.as<int16_t>() < -500 || altitudeM.as<int16_t>() > 9000) return "altitudeM out of range";
+    if (!enabledSensorsMask.is<uint16_t>()) return "enabledSensorsMask out of range";
+    if (!enabledCommsMask.is<uint8_t>()) return "enabledCommsMask out of range";
+    if (!pressureAtSeaLevel.is<bool>()) return "pressureAtSeaLevel must be a boolean";
+    if (!soundThresholdRaw.is<uint16_t>() || soundThresholdRaw.as<uint16_t>() > 4095) return "soundThresholdRaw out of range";
+    if (!doorAlertDelay.is<uint16_t>() || doorAlertDelay.as<uint16_t>() == 0) return "doorAlertDelaySeconds out of range";
+    if (!motionEventThreshold.is<uint16_t>() || motionEventThreshold.as<uint16_t>() == 0) return "motionEventThreshold out of range";
+    if (!obstacleEventThreshold.is<uint16_t>() || obstacleEventThreshold.as<uint16_t>() == 0) return "obstacleEventThreshold out of range";
+    if (!vibrationEventThreshold.is<uint16_t>() || vibrationEventThreshold.as<uint16_t>() == 0) return "vibrationEventThreshold out of range";
+    if (!doorOpenEventThreshold.is<uint16_t>() || doorOpenEventThreshold.as<uint16_t>() == 0) return "doorOpenEventThreshold out of range";
+    if (!soundDurationThresholdMs.is<uint16_t>() || soundDurationThresholdMs.as<uint16_t>() == 0) return "soundDurationThresholdMs out of range";
+    if (!devEui.is<const char*>() || !isHexString(devEui.as<String>(), 16)) return "devEui must be 16 hex characters";
+    if (!appEui.is<const char*>() || !isHexString(appEui.as<String>(), 16)) return "appEui must be 16 hex characters";
+    if (!appKey.is<const char*>() || !isHexString(appKey.as<String>(), 32)) return "appKey must be 32 hex characters";
+    if (!bleDeviceName.is<const char*>() || bleDeviceName.as<String>().length() == 0) return "bleDeviceName cannot be empty";
 
-    if (utcOffset < -12 || utcOffset > 14)       return "utcOffset out of range";
-    if (altitudeM < -500 || altitudeM > 9000)    return "altitudeM out of range";
-    if (soundThresholdRaw < 0 || soundThresholdRaw > 4095) return "soundThresholdRaw out of range";
-    if (!doorAlertDelay.isNull() && (!doorAlertDelay.is<uint16_t>() || doorAlertDelay.as<uint16_t>() == 0)) return "doorAlertDelaySeconds out of range";
-    if (!isHexString(devEui, 16))                return "devEui must be 16 hex characters";
-    if (!isHexString(appEui, 16))                return "appEui must be 16 hex characters";
-    if (!isHexString(appKey, 32))                return "appKey must be 32 hex characters";
-    if (bleDeviceName.length() == 0)             return "bleDeviceName cannot be empty";
-
-    if (serviceUUID.length() == 0 || characteristicUUID.length() == 0 ||
-        timeSyncUUID.length() == 0 || alarmTargetUUID.length() == 0 ||
-        wifiControlUUID.length() == 0 || doorOpenUUID.length() == 0)
+    if (!serviceUUID.is<const char*>() || serviceUUID.as<String>().length() == 0 ||
+        !characteristicUUID.is<const char*>() || characteristicUUID.as<String>().length() == 0 ||
+        !timeSyncUUID.is<const char*>() || timeSyncUUID.as<String>().length() == 0 ||
+        !alarmTargetUUID.is<const char*>() || alarmTargetUUID.as<String>().length() == 0 ||
+        !wifiControlUUID.is<const char*>() || wifiControlUUID.as<String>().length() == 0 ||
+        !doorOpenUUID.is<const char*>() || doorOpenUUID.as<String>().length() == 0)
     {
         return "Bluetooth UUID fields cannot be empty";
     }
 
-    if (wifiApSSID.length() == 0)                return "wifiApSSID cannot be empty";
-    if (wifiApPassword.length() == 0)            return "wifiApPassword cannot be empty";
-    if (!isHexString(aesKey, 32))                return "aesKey must be 32 hex characters";
+    if (!wifiApSSID.is<const char*>() || wifiApSSID.as<String>().length() == 0) return "wifiApSSID cannot be empty";
+    if (!wifiApPassword.is<const char*>() || wifiApPassword.as<String>().length() == 0) return "wifiApPassword cannot be empty";
+    if (!aesKey.is<const char*>() || !isHexString(aesKey.as<String>(), 32)) return "aesKey must be 32 hex characters";
 
-    config.utcOffset          = static_cast<int8_t>(utcOffset);
-    config.altitudeM          = static_cast<int16_t>(altitudeM);
-    config.enabledSensorsMask = static_cast<uint16_t>(enabledSensorsMask);
-    config.enabledCommsMask   = static_cast<uint8_t>(enabledCommsMask);
-    config.pressureAtSeaLevel = static_cast<bool>(pressureAtSeaLevel);
-    config.soundThresholdRaw  = static_cast<uint16_t>(soundThresholdRaw);
-    if (!doorAlertDelay.isNull()) config.doorAlertDelaySeconds = doorAlertDelay.as<uint16_t>();
+    config.utcOffset                = utcOffset.as<int8_t>();
+    config.altitudeM                = altitudeM.as<int16_t>();
+    config.enabledSensorsMask       = enabledSensorsMask.as<uint16_t>();
+    config.enabledCommsMask         = enabledCommsMask.as<uint8_t>();
+    config.pressureAtSeaLevel       = pressureAtSeaLevel.as<bool>();
+    config.soundThresholdRaw        = soundThresholdRaw.as<uint16_t>();
+    config.doorAlertDelaySeconds    = doorAlertDelay.as<uint16_t>();
+    config.motionEventThreshold     = motionEventThreshold.as<uint16_t>();
+    config.obstacleEventThreshold   = obstacleEventThreshold.as<uint16_t>();
+    config.vibrationEventThreshold  = vibrationEventThreshold.as<uint16_t>();
+    config.doorOpenEventThreshold   = doorOpenEventThreshold.as<uint16_t>();
+    config.soundDurationThresholdMs = soundDurationThresholdMs.as<uint16_t>();
 
-    hexToBytes(devEui.c_str(), config.devEui, sizeof(config.devEui));
-    hexToBytes(appEui.c_str(), config.appEui, sizeof(config.appEui));
-    hexToBytes(appKey.c_str(), config.appKey, sizeof(config.appKey));
-    hexToBytes(aesKey.c_str(), config.aesKey, sizeof(config.aesKey));
+    hexToBytes(devEui.as<const char*>(), config.devEui, sizeof(config.devEui));
+    hexToBytes(appEui.as<const char*>(), config.appEui, sizeof(config.appEui));
+    hexToBytes(appKey.as<const char*>(), config.appKey, sizeof(config.appKey));
+    hexToBytes(aesKey.as<const char*>(), config.aesKey, sizeof(config.aesKey));
 
-    config.bleDeviceName      = bleDeviceName;
-    config.serviceUUID        = serviceUUID;
-    config.characteristicUUID = characteristicUUID;
-    config.timeSyncUUID       = timeSyncUUID;
-    config.alarmTargetUUID    = alarmTargetUUID;
-    config.wifiControlUUID    = wifiControlUUID;
-    config.doorOpenUUID       = doorOpenUUID;
-    config.wifiApSSID         = wifiApSSID;
-    config.wifiApPassword     = wifiApPassword;
+    config.bleDeviceName      = bleDeviceName.as<String>();
+    config.serviceUUID        = serviceUUID.as<String>();
+    config.characteristicUUID = characteristicUUID.as<String>();
+    config.timeSyncUUID       = timeSyncUUID.as<String>();
+    config.alarmTargetUUID    = alarmTargetUUID.as<String>();
+    config.wifiControlUUID    = wifiControlUUID.as<String>();
+    config.doorOpenUUID       = doorOpenUUID.as<String>();
+    config.wifiApSSID         = wifiApSSID.as<String>();
+    config.wifiApPassword     = wifiApPassword.as<String>();
 
     return String();
 }

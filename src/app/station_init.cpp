@@ -123,3 +123,13 @@ void Station::initWatchdog()
     esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);
     esp_task_wdt_add(NULL);
 }
+
+// Initialize the measurement accumulator
+void Station::initAccumulator()
+{
+    accumulator.motion.setThreshold(deviceConfig.motionEventThreshold);
+    accumulator.obstacle.setThreshold(deviceConfig.obstacleEventThreshold);
+    accumulator.vibration.setThreshold(deviceConfig.vibrationEventThreshold);
+    accumulator.doorOpen.setThreshold(deviceConfig.doorOpenEventThreshold);
+    accumulator.sound.setThreshold(deviceConfig.soundDurationThresholdMs);
+}

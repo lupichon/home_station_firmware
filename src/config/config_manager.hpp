@@ -125,6 +125,11 @@ inline void ConfigManager::load()
     config.soundThresholdRaw  = static_cast<uint16_t>(storage.getUInt(StorageKeys::soundThresholdRawKey, ConfigDefaults::SOUND_THRESHOLD_RAW));
     config.doorAlertDelaySeconds = static_cast<uint16_t>(storage.getUInt(StorageKeys::doorAlertDelayKey, ConfigDefaults::DOOR_ALERT_DELAY_SECONDS));
     config.pressureAtSeaLevel = storage.getBool(StorageKeys::pressureAtSeaLevelKey, ConfigDefaults::PRESSURE_AT_SEA_LEVEL);
+    config.motionEventThreshold     = static_cast<uint16_t>(storage.getUInt(StorageKeys::motionEventThrKey,    ConfigDefaults::MOTION_EVENT_THRESHOLD));
+    config.obstacleEventThreshold   = static_cast<uint16_t>(storage.getUInt(StorageKeys::obstacleEventThrKey,  ConfigDefaults::OBSTACLE_EVENT_THRESHOLD));
+    config.vibrationEventThreshold  = static_cast<uint16_t>(storage.getUInt(StorageKeys::vibrationEventThrKey, ConfigDefaults::VIBRATION_EVENT_THRESHOLD));
+    config.doorOpenEventThreshold   = static_cast<uint16_t>(storage.getUInt(StorageKeys::doorOpenEventThrKey,  ConfigDefaults::DOOR_OPEN_EVENT_THRESHOLD));
+    config.soundDurationThresholdMs = static_cast<uint16_t>(storage.getUInt(StorageKeys::soundDurationThrKey,  ConfigDefaults::SOUND_DURATION_THRESHOLD_MS));
 
     loadBytes(StorageKeys::aesKeyKey, config.aesKey, sizeof(config.aesKey), ConfigDefaults::AES_KEY);
 
@@ -179,6 +184,12 @@ inline void ConfigManager::save(const DeviceConfig& incoming)
     update(StorageKeys::soundThresholdRawKey,  config.soundThresholdRaw,  incoming.soundThresholdRaw);
     update(StorageKeys::doorAlertDelayKey,     config.doorAlertDelaySeconds, incoming.doorAlertDelaySeconds);
     update(StorageKeys::pressureAtSeaLevelKey, config.pressureAtSeaLevel, incoming.pressureAtSeaLevel);
+    
+    update(StorageKeys::motionEventThrKey,    config.motionEventThreshold,    incoming.motionEventThreshold);
+    update(StorageKeys::obstacleEventThrKey,  config.obstacleEventThreshold,  incoming.obstacleEventThreshold);
+    update(StorageKeys::vibrationEventThrKey, config.vibrationEventThreshold, incoming.vibrationEventThreshold);
+    update(StorageKeys::doorOpenEventThrKey,  config.doorOpenEventThreshold,  incoming.doorOpenEventThreshold);
+    update(StorageKeys::soundDurationThrKey,  config.soundDurationThresholdMs,incoming.soundDurationThresholdMs);
 
     update(StorageKeys::aesKeyKey, config.aesKey, incoming.aesKey, sizeof(config.aesKey));
 

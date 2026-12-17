@@ -78,14 +78,15 @@ struct EventCounter
     uint32_t threshold;
     uint32_t count = 0; 
 
-    EventCounter(uint32_t threshold): threshold(threshold) {}
+    EventCounter(uint32_t threshold=0): threshold(threshold) {}
+    void setThreshold(uint32_t threshold) { this->threshold = threshold; }
 
     void add(uint32_t counterEvent)
     {
         count += counterEvent;
     }
 
-    bool get() const { return count >= threshold; }
+    bool get() const { return count!=0 && count >= threshold; }
     uint32_t getCount() const { return count; }
     void reset() { count = 0; }
 };
@@ -95,14 +96,15 @@ struct MaxValue
     uint32_t threshold; 
     uint32_t maximum = 0;
 
-    MaxValue(uint32_t threshold): threshold(threshold) {}
+    MaxValue(uint32_t threshold=0): threshold(threshold) {}
+    void setThreshold(uint32_t threshold){ this->threshold = threshold; }
 
     void add(uint32_t value)
     {
         if (value > maximum) maximum = value;
     }
 
-    bool get() const { return maximum >= threshold; }
+    bool get() const { return maximum!=0 && maximum >= threshold; }
     uint32_t getMaximum() const { return maximum; }
     void reset() { maximum = 0; }
 };
@@ -114,21 +116,15 @@ struct MaxValue
  */
 struct MeasurementAccumulator
 {
-    constexpr static uint32_t MOTION_THRESHOLD    = 3,
-                              OBSTACLE_THRESHOLD  = 1,
-                              VIBRATION_THRESHOLD = 1,
-                              DOOR_OPEN_THRESHOLD = 1,
-                              SOUND_THRESHOLD_MS  = 50;
-
     uint32_t lastTimestamp = 0;
     uint32_t lastAcquiredMs = 0;  
 
     RunningAverage temperature, humidity, luminosity, pressure;
     RunningAverage co2, gasRaw, vocIndex, noxIndex;
 
-    EventCounter motion{MOTION_THRESHOLD}, obstacle{OBSTACLE_THRESHOLD}, vibration{VIBRATION_THRESHOLD}, doorOpen{DOOR_OPEN_THRESHOLD};
+    EventCounter motion, obstacle, vibration, doorOpen;
     
-    MaxValue sound{SOUND_THRESHOLD_MS};
+    MaxValue sound;
 
     void add(const Measurement& m)
     {
@@ -182,7 +178,14 @@ struct MeasurementAccumulator
         return m;
     }
 
-    void reset() { *this = MeasurementAccumulator(); }
+    void reset()
+    {
+        lastTimestamp = 0;
+        lastAcquiredMs = 0;
+        temperature.reset(); humidity.reset(); luminosity.reset(); pressure.reset();
+        co2.reset(); gasRaw.reset(); vocIndex.reset(); noxIndex.reset();
+        motion.reset(); sound.reset(); obstacle.reset(); vibration.reset(); doorOpen.reset();
+    }
 
     #if DEBUG_ENABLE
     void printDebugInfo() const
