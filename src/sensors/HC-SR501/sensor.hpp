@@ -62,8 +62,7 @@ inline HCSR501Sensor::HCSR501Sensor(int pin)
 
 inline bool HCSR501Sensor::read(Measurement& m)
 {
-    m.motionCount = getEventCountSinceLastRead();
-    m.motion = consumeEvent();
+    m.motion = consumeEvent(m.motionCount);
 
     return true;
 }

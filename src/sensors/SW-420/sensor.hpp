@@ -62,8 +62,7 @@ inline SW420Sensor::SW420Sensor(int pin)
 
 inline bool SW420Sensor::read(Measurement& m)
 {
-    m.vibrationCount = getEventCountSinceLastRead();
-    m.vibration = consumeEvent();
+    m.vibration = consumeEvent(m.vibrationCount);
 
     return true;
 }

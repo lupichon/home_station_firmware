@@ -41,10 +41,11 @@ class InterruptSensor : public Sensor
         InterruptSensor(const char* name, SensorsBit bit, int pin, int activeLevel, bool useLevel);
 
         /**
-         * @brief Report and consume the current detection state.
+         * @brief Report and consume the current detection state and event count.
+         * @param count Receives the number of events since the previous read.
          * @return true if the sensor is considered active.
          */
-        bool consumeEvent();
+        bool consumeEvent(uint32_t& count);
 
     // ── Public interface ────────────────────────────────────────────────────
     public:
@@ -54,12 +55,6 @@ class InterruptSensor : public Sensor
          * @return true if the GPIO supports interrupts, false otherwise.
          */
         bool begin() override;
-
-        /**
-         * @brief Get the number of events detected since the last read.
-         * @return Number of events since the last call to consumeEvent().
-         */
-        uint32_t getEventCountSinceLastRead() const;
 };
 
 
@@ -80,12 +75,7 @@ inline bool InterruptSensor::begin()
     return initialized;
 }
 
-inline bool InterruptSensor::consumeEvent()
+inline bool InterruptSensor::consumeEvent(uint32_t& count)
 {
-    return input.consumeEvent();
-}
-
-inline uint32_t InterruptSensor::getEventCountSinceLastRead() const
-{
-    return input.getEventCountSinceLastRead();
+    return input.consumeEvent(count);
 }
