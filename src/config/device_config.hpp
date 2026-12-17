@@ -31,6 +31,7 @@ struct DeviceConfig
     uint8_t devEui[8];    // LoRaWAN device EUI (8 bytes)
     uint8_t appEui[8];    // LoRaWAN application EUI (8 bytes)
     uint8_t appKey[16];   // LoRaWAN application key (16 bytes)
+    uint16_t lorawanUplinkIntervalMinutes; // Automatic uplink interval in minutes
 
     // ── Bluetooth ────────────────────────────────────────────────────────
     String bleDeviceName;        // BLE device name

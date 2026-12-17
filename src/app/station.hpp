@@ -80,9 +80,7 @@ namespace station_cst
     constexpr unsigned long TASK_60000_MS = 60000;
 
     // LoRaWAN
-    constexpr unsigned long SENSOR_WARMUP_S                = 1800;
-    constexpr unsigned long LORAWAN_AUTO_UPLINK_INTERVAL_S = 600;
-    constexpr unsigned long LORAWAN_FIRST_UPLINK_UPTIME_S  = SENSOR_WARMUP_S + LORAWAN_AUTO_UPLINK_INTERVAL_S;
+    constexpr unsigned long SENSOR_WARMUP_S = 1800;
 }
 
 // ============================================================

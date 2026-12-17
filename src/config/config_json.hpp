@@ -30,6 +30,7 @@ inline void configToJson(const DeviceConfig& config, JsonDocument& doc)
     doc["vibrationEventThreshold"]  = config.vibrationEventThreshold;
     doc["doorOpenEventThreshold"]   = config.doorOpenEventThreshold;
     doc["soundDurationThresholdMs"] = config.soundDurationThresholdMs;
+    doc["lorawanUplinkIntervalMinutes"] = config.lorawanUplinkIntervalMinutes;
 
     doc["devEui"] = bytesToHex(config.devEui, sizeof(config.devEui));
     doc["appEui"] = bytesToHex(config.appEui, sizeof(config.appEui));
@@ -73,6 +74,7 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
     JsonVariantConst vibrationEventThreshold    = json["vibrationEventThreshold"];
     JsonVariantConst doorOpenEventThreshold     = json["doorOpenEventThreshold"];
     JsonVariantConst soundDurationThresholdMs   = json["soundDurationThresholdMs"];
+    JsonVariantConst lorawanUplinkIntervalMinutes = json["lorawanUplinkIntervalMinutes"];
     JsonVariantConst devEui                     = json["devEui"];
     JsonVariantConst appEui                     = json["appEui"];
     JsonVariantConst appKey                     = json["appKey"];
@@ -99,6 +101,7 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
     if (!vibrationEventThreshold.is<uint16_t>() || vibrationEventThreshold.as<uint16_t>() == 0) return "vibrationEventThreshold out of range";
     if (!doorOpenEventThreshold.is<uint16_t>() || doorOpenEventThreshold.as<uint16_t>() == 0) return "doorOpenEventThreshold out of range";
     if (!soundDurationThresholdMs.is<uint16_t>() || soundDurationThresholdMs.as<uint16_t>() == 0) return "soundDurationThresholdMs out of range";
+    if (!lorawanUplinkIntervalMinutes.is<uint16_t>() || lorawanUplinkIntervalMinutes.as<uint16_t>() < 1 || lorawanUplinkIntervalMinutes.as<uint16_t>() > 720) return "lorawanUplinkIntervalMinutes out of range";
     if (!devEui.is<const char*>() || !isHexString(devEui.as<String>(), 16)) return "devEui must be 16 hex characters";
     if (!appEui.is<const char*>() || !isHexString(appEui.as<String>(), 16)) return "appEui must be 16 hex characters";
     if (!appKey.is<const char*>() || !isHexString(appKey.as<String>(), 32)) return "appKey must be 32 hex characters";
@@ -130,6 +133,7 @@ inline String configFromJson(JsonVariantConst json, DeviceConfig& config)
     config.vibrationEventThreshold  = vibrationEventThreshold.as<uint16_t>();
     config.doorOpenEventThreshold   = doorOpenEventThreshold.as<uint16_t>();
     config.soundDurationThresholdMs = soundDurationThresholdMs.as<uint16_t>();
+    config.lorawanUplinkIntervalMinutes = lorawanUplinkIntervalMinutes.as<uint16_t>();
 
     hexToBytes(devEui.as<const char*>(), config.devEui, sizeof(config.devEui));
     hexToBytes(appEui.as<const char*>(), config.appEui, sizeof(config.appEui));

@@ -263,6 +263,12 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
         <div class="section-title">LoRaWAN</div>
 
         <div class="field">
+            <label for="lorawanUplinkIntervalMinutes">Automatic uplink interval (minutes)</label>
+            <input type="number" id="lorawanUplinkIntervalMinutes" min="1" max="720" step="1">
+            <p class="hint">1 to 720 minutes (12 hours). Default: 10 minutes.</p>
+        </div>
+
+        <div class="field">
             <label for="devEui">Dev EUI</label>
             <input
                 type="text"
@@ -638,6 +644,13 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
 
     function validateConfig(config) {
 
+        if (!Number.isInteger(config.lorawanUplinkIntervalMinutes) || config.lorawanUplinkIntervalMinutes < 1 || config.lorawanUplinkIntervalMinutes > 720) {
+            markInvalid('lorawanUplinkIntervalMinutes', true);
+            showAlert('Invalid uplink interval. Must be between 1 and 720 minutes.', 'error');
+            return false;
+        }
+        markInvalid('lorawanUplinkIntervalMinutes', false);
+
         if (isNaN(config.utcOffset) || config.utcOffset < -12 || config.utcOffset > 14) {
             markInvalid('utcOffset', true);
             showAlert('Invalid UTC offset. Must be between -12 and +14.', 'error');
@@ -755,6 +768,7 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
             vibrationEventThreshold: Number(document.getElementById('vibrationEventThreshold').value),
             doorOpenEventThreshold: Number(document.getElementById('doorOpenEventThreshold').value),
             soundDurationThresholdMs: Number(document.getElementById('soundDurationThresholdMs').value),
+            lorawanUplinkIntervalMinutes: Number(document.getElementById('lorawanUplinkIntervalMinutes').value),
             devEui:             document.getElementById('devEui').value.trim(),
             appEui:             document.getElementById('appEui').value.trim(),
             appKey:             document.getElementById('appKey').value.trim(),
@@ -860,6 +874,7 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
             .then(config => {
                 setValue('utcOffset',          config.utcOffset ?? 0);
                 setValue('altitudeM',          config.altitudeM ?? 0);
+                setValue('lorawanUplinkIntervalMinutes', config.lorawanUplinkIntervalMinutes);
                 setValue('devEui',             config.devEui);
                 setValue('appEui',             config.appEui);
                 setValue('appKey',             config.appKey);
@@ -922,6 +937,7 @@ static const char WIFI_CONFIG_PAGE[] PROGMEM = R"rawhtml(
 
                 setValue('utcOffset',          config.utcOffset ?? 0);
                 setValue('altitudeM',          config.altitudeM ?? 0);
+                if ('lorawanUplinkIntervalMinutes' in config) setValue('lorawanUplinkIntervalMinutes', config.lorawanUplinkIntervalMinutes);
                 setValue('devEui',             config.devEui);
                 setValue('appEui',             config.appEui);
                 setValue('appKey',             config.appKey);

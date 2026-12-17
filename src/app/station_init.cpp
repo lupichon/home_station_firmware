@@ -72,6 +72,7 @@ void Station::initCommunication()
 
     if (isCommEnabled(deviceConfig.enabledCommsMask, LORAWAN_BIT))
     {
+        const uint32_t uplinkIntervalS = static_cast<uint32_t>(deviceConfig.lorawanUplinkIntervalMinutes) * 60U;
         lorawanPtr = &lorawan; // Pointer to the LoRaWANCommunication instance for LMIC callbacks
         lorawan.configure(SPI_NSS_PIN, SX1276_RST_PIN, SX1276_DIO0_PIN, SX1276_DIO1_PIN,
                           deviceConfig.devEui, deviceConfig.appEui, deviceConfig.appKey,
@@ -83,8 +84,8 @@ void Station::initCommunication()
                               size_t len = serialize(avg, buf, maxLen);
                               return static_cast<uint8_t>(len);
                           },
-                          LORAWAN_AUTO_UPLINK_INTERVAL_S,
-                          LORAWAN_FIRST_UPLINK_UPTIME_S);
+                          uplinkIntervalS,
+                          SENSOR_WARMUP_S + uplinkIntervalS);
         setLoRaWANCallbacks();
         lorawan.begin();
     }

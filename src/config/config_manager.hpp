@@ -101,6 +101,7 @@ inline void ConfigManager::load()
     loadBytes(StorageKeys::devEUIKey, config.devEui, sizeof(config.devEui), ConfigDefaults::DEV_EUI);
     loadBytes(StorageKeys::appEUIKey, config.appEui, sizeof(config.appEui), ConfigDefaults::APP_EUI);
     loadBytes(StorageKeys::appKeyKey, config.appKey, sizeof(config.appKey), ConfigDefaults::APP_KEY);
+    config.lorawanUplinkIntervalMinutes = static_cast<uint16_t>(storage.getUInt(StorageKeys::lorawanIntervalKey, ConfigDefaults::LORAWAN_UPLINK_INTERVAL_MINUTES));
 
     // Bluetooth
     config.bleDeviceName      = loadString(StorageKeys::bleNameKey,            ConfigDefaults::BLE_DEVICE_NAME);
@@ -165,6 +166,7 @@ inline void ConfigManager::save(const DeviceConfig& incoming)
     update(StorageKeys::devEUIKey, config.devEui, incoming.devEui, sizeof(config.devEui));
     update(StorageKeys::appEUIKey, config.appEui, incoming.appEui, sizeof(config.appEui));
     update(StorageKeys::appKeyKey, config.appKey, incoming.appKey, sizeof(config.appKey));
+    update(StorageKeys::lorawanIntervalKey, config.lorawanUplinkIntervalMinutes, incoming.lorawanUplinkIntervalMinutes);
 
     update(StorageKeys::bleNameKey,            config.bleDeviceName,      incoming.bleDeviceName);
     update(StorageKeys::serviceUUIDKey,        config.serviceUUID,        incoming.serviceUUID);
