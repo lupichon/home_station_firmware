@@ -77,6 +77,7 @@ void Station::loop()
     // Task executed every iteration
     handleWatchdog();
     handleReboot();
+    handleBluetoothEvents();
     handleLoRaWAN();
     handleWifi();
     handleSensorsUpdate();

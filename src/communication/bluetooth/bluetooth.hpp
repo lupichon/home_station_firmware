@@ -12,8 +12,13 @@
 #include <BLEServer.h>
 #include <BLEUtils.h>
 #include <BLE2902.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/queue.h>
+#include <atomic>
+#include <vector>
 
 #include "../communication.hpp"
+#include "bluetooth_config.hpp"
 
 // ============================================================
 // BluetoothCommunication class definition
@@ -25,24 +30,21 @@ class BluetoothCommunication : public Communication, public BLEServerCallbacks, 
     private:
         String deviceName;          // Bluetooth device name
         String serviceUUID;         // Bluetooth service UUID
-        String characteristicUUID;  // Bluetooth characteristic UUID for measurements
-        String timeSyncUUID;        // Bluetooth characteristic UUID for time synchronization
-        String alarmTargetUUID;     // Bluetooth characteristic UUID for alarm target
-        String WifiControlUUID;     // Bluetooth characteristic UUID for WiFi control
-        String doorOpenUUID;        // UUID advertised by the door node
+
+        std::vector<BluetoothCharacteristicConfig>* characteristics = nullptr;
+
+        QueueHandle_t events = nullptr;   // FreeRTOS queue for incoming Bluetooth events
+        std::atomic<uint32_t> droppedEvents{0};
 
         BLEServer* server;      // Pointer to the BLE server
         BLEService* service;    // Pointer to the BLE service
 
-        BLECharacteristic* measurementCharacteristic;   // Pointer to the BLE characteristic for measurements
-        BLECharacteristic* timeSyncCharacteristic;      // Pointer to the BLE characteristic for time synchronization
-        BLECharacteristic* alarmTargetCharacteristic;   // Pointer to the BLE characteristic for alarm target
-        BLECharacteristic* wifiControlCharacteristic;   // Pointer to the BLE characteristic for WiFi control
-
-        std::function<void(uint32_t)> onTimeSyncReceived;       // Callback for time synchronization
-        std::function<void(uint32_t)> onAlarmTargetReceived;    // Callback for alarm target updates
-        std::function<void(bool)>     onWifiControlReceived;    // Callback for WiFi control updates
-        std::function<void()>         onDoorOpen;               // Callback for door state updates
+        /**
+         * @brief Enqueue an incoming Bluetooth event into the FreeRTOS queue.
+         * @param event The Bluetooth event to enqueue.
+         * @return true if the event was queued, false if the queue is unavailable or full.
+         */
+        bool enqueueEvent(const BluetoothEvent& event);
 
     // ── Public interface ────────────────────────────────────────────────────
     public:
@@ -55,13 +57,10 @@ class BluetoothCommunication : public Communication, public BLEServerCallbacks, 
          * @brief Configure the BLE communication parameters before initialization.
          * @param deviceName         BLE device name.
          * @param serviceUUID        BLE service UUID.
-         * @param characteristicUUID BLE characteristic UUID for measurements.
-         * @param timeSyncUUID       BLE characteristic UUID for time synchronization.
-         * @param alarmTargetUUID    BLE characteristic UUID for alarm target.
-         * @param WifiControlUUID    BLE characteristic UUID for WiFi control.
-         * @param doorOpenUUID       BLE characteristic UUID for door state.
+         * @param characteristics Characteristic definitions, kept alive by the caller.
          */
-        void configure(const String& deviceName, const String& serviceUUID, const String& characteristicUUID, const String& timeSyncUUID, const String& alarmTargetUUID, const String& WifiControlUUID, const String& doorOpenUUID);
+        void configure(const String& deviceName, const String& serviceUUID,
+                       std::vector<BluetoothCharacteristicConfig>& characteristics);
 
         /**
          * @brief Initialize the Bluetooth communication.
@@ -71,11 +70,12 @@ class BluetoothCommunication : public Communication, public BLEServerCallbacks, 
 
         /**
          * @brief Send data over Bluetooth.
+         * @param characteristic Target characteristic configuration.
          * @param data Pointer to the data buffer.
          * @param dataSize Size of the data to send.
          * @return true if data was sent successfully, false otherwise.
          */
-        bool send(uint8_t* data, size_t dataSize) override;
+        bool send(const BluetoothCharacteristicConfig& characteristic, uint8_t* data, size_t dataSize);
 
         /**
          * @brief Check if there is a connected Bluetooth client.
@@ -88,29 +88,11 @@ class BluetoothCommunication : public Communication, public BLEServerCallbacks, 
          */
         void clearScanResults();
 
-        /**
-         * @brief Set the callback for time synchronization.
-         * @param cb Callback function to handle time synchronization.
-         */
-        void setTimeSyncCallback(std::function<void(uint32_t)> cb);
+        /** @brief Remove one incoming event from the queue, without waiting. */
+        bool receiveEvent(BluetoothEvent& event);
 
-        /**
-         * @brief Set the callback for alarm target updates.
-         * @param cb Callback function to handle alarm target updates.
-         */
-        void setAlarmTargetCallback(std::function<void(uint32_t)> cb);
-        
-        /**
-         * @brief Set the callback for WiFi control updates.
-         * @param cb Callback function to handle WiFi control updates.
-         */
-        void setWifiControlCallback(std::function<void(bool)> cb);
-
-        /**
-         * @brief Set the callback for door open events.
-         * @param cb Callback function to handle door open events.
-         */
-        void setDoorOpenCallback(std::function<void()> cb);
+        /** @brief Get and clear the count of events rejected because the queue was full. */
+        uint32_t consumeDroppedEvents();
 
         void onConnect(BLEServer* server) override;
         void onDisconnect(BLEServer* server) override;
@@ -130,10 +112,6 @@ inline BluetoothCommunication::BluetoothCommunication()
     :
       server(nullptr),
       service(nullptr),
-      measurementCharacteristic(nullptr),
-      timeSyncCharacteristic(nullptr),
-      alarmTargetCharacteristic(nullptr),
-      wifiControlCharacteristic(nullptr),
       Communication()
 {
 
@@ -143,16 +121,13 @@ inline BluetoothCommunication::BluetoothCommunication()
 // Configuration
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline void BluetoothCommunication::configure(const String& deviceName, const String& serviceUUID, const String& characteristicUUID, const String& timeSyncUUID, const String& alarmTargetUUID, const String& WifiControlUUID, const String& doorOpenUUID)
+inline void BluetoothCommunication::configure(const String& deviceName, const String& serviceUUID,
+                                               std::vector<BluetoothCharacteristicConfig>& characteristics)
 {
     // Store the provided configuration parameters
     this->deviceName = deviceName;
     this->serviceUUID = serviceUUID;
-    this->characteristicUUID = characteristicUUID;
-    this->timeSyncUUID = timeSyncUUID;
-    this->alarmTargetUUID = alarmTargetUUID;
-    this->WifiControlUUID = WifiControlUUID;
-    this->doorOpenUUID = doorOpenUUID;
+    this->characteristics = &characteristics;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -161,6 +136,11 @@ inline void BluetoothCommunication::configure(const String& deviceName, const St
 
 inline bool BluetoothCommunication::begin()
 {
+    if (!characteristics)
+    {
+        Serial.println("Bluetooth: characteristics not configured");
+        return false;
+    }
     // Initialize the BLE device
     BLEDevice::init(deviceName.c_str());
     
@@ -175,39 +155,20 @@ inline bool BluetoothCommunication::begin()
     // Set the server callbacks to handle client connections and disconnections
     server->setCallbacks(this);
 
-    // Create the BLE characteristic for measurements with read and notify properties
-    measurementCharacteristic = service->createCharacteristic(
-        BLEUUID(characteristicUUID.c_str()),
-        BLECharacteristic::PROPERTY_READ |
-        BLECharacteristic::PROPERTY_NOTIFY
-    );
-    if (measurementCharacteristic == nullptr) return false;
+    for (auto& config : *characteristics)
+    {
+        config.characteristic = service->createCharacteristic(BLEUUID(config.uuid.c_str()), config.properties);
+        if (!config.characteristic) return false;
+        if (config.properties & BLECharacteristic::PROPERTY_NOTIFY) config.characteristic->addDescriptor(new BLE2902());
+        if (config.properties & BLECharacteristic::PROPERTY_WRITE) config.characteristic->setCallbacks(this);
+    }
 
-    measurementCharacteristic->addDescriptor(new BLE2902());
-
-    // Create the BLE characteristic for time synchronization with write property
-    timeSyncCharacteristic = service->createCharacteristic(
-        BLEUUID(timeSyncUUID.c_str()),
-        BLECharacteristic::PROPERTY_WRITE
-    );
-    if (timeSyncCharacteristic == nullptr) return false;
-    timeSyncCharacteristic->setCallbacks(this);
-
-    // Create the BLE characteristic for alarm target with write property
-    alarmTargetCharacteristic = service->createCharacteristic(
-        BLEUUID(alarmTargetUUID.c_str()),
-        BLECharacteristic::PROPERTY_WRITE
-    );
-    if (alarmTargetCharacteristic == nullptr) return false;
-    alarmTargetCharacteristic->setCallbacks(this);
-
-    // Create the BLE characteristic for WiFi control with write property
-    wifiControlCharacteristic = service->createCharacteristic(
-        BLEUUID(WifiControlUUID.c_str()),
-        BLECharacteristic::PROPERTY_WRITE
-    );
-    if (wifiControlCharacteristic == nullptr) return false;
-    wifiControlCharacteristic->setCallbacks(this);
+    events = xQueueCreate(BluetoothEvent::QUEUE_CAPACITY, sizeof(BluetoothEvent));
+    if (!events)
+    {
+        Serial.println("Bluetooth: unable to create event queue");
+        return false;
+    }
 
     // Start the BLE service
     service->start();
@@ -220,7 +181,7 @@ inline bool BluetoothCommunication::begin()
     advertising->setMinPreferred(0x12);
     BLEDevice::startAdvertising();
 
-    // Configure and start the BLE scan to detect advertised devices with the specified service UUID
+    // Configure and start the BLE scan to detect advertised devices
     BLEScan* scan = BLEDevice::getScan();
     scan->setAdvertisedDeviceCallbacks(this, true); // Set this class as the callback handler for advertised devices (onResult)
     scan->setActiveScan(false);                     // Disable active scanning, only listen for advertising packets
@@ -236,19 +197,16 @@ inline bool BluetoothCommunication::begin()
 // Data Transmission
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline bool BluetoothCommunication::send(uint8_t* data, size_t dataSize)
+inline bool BluetoothCommunication::send(const BluetoothCharacteristicConfig& characteristic, uint8_t* data, size_t dataSize)
 {
-    if (!initialized || measurementCharacteristic == nullptr)
+    // Check if the Bluetooth communication is initialized and the data is valid
+    if (!initialized || !characteristic.characteristic || data == nullptr || dataSize == 0)
     {
         return false;
     }
 
-    // Set the value of the measurement characteristic and notify connected clients
-    measurementCharacteristic->setValue(
-        data, dataSize
-    );
-
-    measurementCharacteristic->notify();
+    characteristic.characteristic->setValue(data, dataSize);
+    if (characteristic.properties & BLECharacteristic::PROPERTY_NOTIFY) characteristic.characteristic->notify();
     return true;
 }
 
@@ -273,31 +231,26 @@ inline void BluetoothCommunication::clearScanResults()
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Callbacks wiring
+// Incoming event queue
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline void BluetoothCommunication::setTimeSyncCallback(std::function<void(uint32_t)> cb)
+inline bool BluetoothCommunication::receiveEvent(BluetoothEvent& event)
 {
-    // Store the provided callback function for time synchronization
-    onTimeSyncReceived = cb;
+    // Attempt to receive an event from the queue without blocking
+    return events && xQueueReceive(events, &event, 0) == pdTRUE;
 }
 
-inline void BluetoothCommunication::setAlarmTargetCallback(std::function<void(uint32_t)> cb)
+inline uint32_t BluetoothCommunication::consumeDroppedEvents()
 {
-    // Store the provided callback function for alarm target updates
-    onAlarmTargetReceived = cb;
+    return droppedEvents.exchange(0, std::memory_order_relaxed);
 }
 
-inline void BluetoothCommunication::setWifiControlCallback(std::function<void(bool)> cb)
+inline bool BluetoothCommunication::enqueueEvent(const BluetoothEvent& event)
 {
-    // Store the provided callback function for WiFi control
-    onWifiControlReceived = cb;
-}
-
-inline void BluetoothCommunication::setDoorOpenCallback(std::function<void()> cb)
-{
-    // Store the provided callback function for door open events
-    onDoorOpen = cb;
+    // Attempt to enqueue an event into the queue without blocking
+    if (events && xQueueSend(events, &event, 0) == pdTRUE) return true;
+    droppedEvents.fetch_add(1, std::memory_order_relaxed);
+    return false;
 }
 
 
@@ -321,53 +274,42 @@ inline void BluetoothCommunication::onDisconnect(BLEServer* server)
 inline void BluetoothCommunication::onWrite(BLECharacteristic* characteristic)
 {
     const auto value = characteristic->getValue();
-
-    if (characteristic == timeSyncCharacteristic)   // Check if the written characteristic is for time synchronization
+    if (value.length() > BluetoothEvent::MAX_VALUE_SIZE)
     {
-        if (value.length() != sizeof(uint32_t)) return;
-
-        // Convert the received value to a uint32_t epoch time
-        uint32_t epoch;
-        memcpy(&epoch, value.c_str(), sizeof(uint32_t));
-
-        if (onTimeSyncReceived)  // Call the callback function for time synchronization if it is set
-        {
-            onTimeSyncReceived(epoch);
-        }
+        Serial.println("Bluetooth: write value too long");
+        return;
     }
-
-    else if (characteristic == alarmTargetCharacteristic) // Check if the written characteristic is for alarm target
+    BluetoothEvent event{};
+    event.type = BluetoothEvent::Type::Write;
+    const auto uuid = characteristic->getUUID().toString();
+    if (uuid.length() >= sizeof(event.uuid))
     {
-        if (value.length() != sizeof(uint32_t)) return;
-
-        // Convert the received value to a uint32_t target epoch time
-        uint32_t targetEpoch;
-        memcpy(&targetEpoch, value.c_str(), sizeof(uint32_t));
-
-        if (onAlarmTargetReceived)  // Call the callback function for alarm target updates if it is set
-        {
-            onAlarmTargetReceived(targetEpoch);
-        }
+        Serial.println("Bluetooth: characteristic UUID too long");
+        return;
     }
-
-    else if (characteristic == wifiControlCharacteristic) // Check if the written characteristic is for WiFi control
-    {
-        if (value.length() != 1) return; 
-        
-        if (onWifiControlReceived)
-        {
-            onWifiControlReceived(value[0] == 1);
-        }
-    }
+    memcpy(event.uuid, uuid.c_str(), uuid.length() + 1);
+    event.length = value.length();
+    event.receivedAtMs = millis();
+    memcpy(event.value, value.c_str(), event.length);
+    enqueueEvent(event);
 }
 
 inline void BluetoothCommunication::onResult(BLEAdvertisedDevice advertisedDevice)
 {
-    if (advertisedDevice.isAdvertisingService(BLEUUID(doorOpenUUID.c_str())))
+    const uint32_t receivedAtMs = millis();
+    const int count = advertisedDevice.getServiceUUIDCount();
+    for (int i = 0; i < count; ++i)
     {
-        if (onDoorOpen)
+        BluetoothEvent event{};
+        event.type = BluetoothEvent::Type::Advertisement;
+        const auto uuid = advertisedDevice.getServiceUUID(i).toString();
+        if (uuid.length() >= sizeof(event.uuid))
         {
-            onDoorOpen();
+            Serial.println("Bluetooth: service UUID too long");
+            continue;
         }
+        memcpy(event.uuid, uuid.c_str(), uuid.length() + 1);
+        event.receivedAtMs = receivedAtMs;
+        enqueueEvent(event);
     }
 }

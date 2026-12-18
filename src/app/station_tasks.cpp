@@ -238,9 +238,91 @@ void Station::handleBluetooth()
         return;
     }
 
-    status.bluetoothOK = bluetooth.send(encryptedBuffer, encryptedDataSize);
+    if (bluetoothCharacteristics.empty())
+    {
+        status.bluetoothOK = false;
+        DEBUG_PRINTLN("Bluetooth: measurement characteristic not configured");
+        return;
+    }
+    status.bluetoothOK = bluetooth.send(bluetoothCharacteristics.front(), encryptedBuffer, encryptedDataSize);
 
     DEBUG_PRINTLN(status.bluetoothOK ? "Data sent over Bluetooth : " + String(encryptedDataSize) + " bytes" : "Failed to send data over Bluetooth.");
+}
+
+// Handle incoming Bluetooth events, such as advertisements and write requests
+void Station::handleBluetoothEvents()
+{
+    uint32_t dropped = bluetooth.consumeDroppedEvents();
+    if (dropped > 0) 
+    {
+        DEBUG_PRINTLN("Bluetooth: " + String(dropped) + " event(s) dropped");
+    }
+
+    BluetoothEvent event;
+    for (size_t processed = 0; processed < BluetoothEvent::QUEUE_CAPACITY && bluetooth.receiveEvent(event); ++processed)
+    {
+        BLEUUID uuid(event.uuid);
+        if (event.type == BluetoothEvent::Type::Advertisement)
+        {
+            if (uuid.equals(BLEUUID(deviceConfig.doorOpenUUID.c_str())))
+            {
+                doorSensor.onStateReceived(true, event.receivedAtMs);
+                DEBUG_PRINTLN("Door open.");
+            }
+        }
+        else if (event.type == BluetoothEvent::Type::Write)
+        {
+            if (uuid.equals(BLEUUID(deviceConfig.timeSyncUUID.c_str())))
+            {
+                if (event.length != sizeof(uint32_t))
+                {
+                    DEBUG_PRINTLN("Bluetooth: invalid time value length.");
+                    continue;
+                }
+                uint32_t value;
+                memcpy(&value, event.value, sizeof(value));
+                systemClock.sync(value + (static_cast<uint32_t>(millis()) - event.receivedAtMs) / 1000U);
+            }
+            else if (uuid.equals(BLEUUID(deviceConfig.alarmTargetUUID.c_str())))
+            {
+                if (event.length != sizeof(uint32_t))
+                {
+                    DEBUG_PRINTLN("Bluetooth: invalid alarm target value length.");
+                    continue;
+                }
+                uint32_t value;
+                memcpy(&value, event.value, sizeof(value));
+                alarmManager.setAlarm(value);
+            }
+            else if (uuid.equals(BLEUUID(deviceConfig.wifiControlUUID.c_str())))
+            {
+                if (event.length != 1)
+                {
+                    DEBUG_PRINTLN("Bluetooth: invalid WiFi control value length.");
+                    continue;
+                }
+                if (event.value[0] == 1)
+                {
+                    if (isCommEnabled(deviceConfig.enabledCommsMask, WIFI_BIT))
+                    {
+                        wifi.begin();
+                    }
+                }
+                else
+                {
+                    wifi.stop();
+                }
+            }
+            else
+            {
+                DEBUG_PRINTLN("Bluetooth: unknown write event");
+            }
+        }
+        else
+        {
+            DEBUG_PRINTLN("Bluetooth: unknown event");
+        }
+    }
 }
 
 void Station::handleWatchdog()

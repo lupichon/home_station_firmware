@@ -59,14 +59,13 @@ void Station::initCommunication()
 
     if (isCommEnabled(deviceConfig.enabledCommsMask, BLUETOOTH_BIT))
     {
-        bluetooth.configure(deviceConfig.bleDeviceName,
-                            deviceConfig.serviceUUID,
-                            deviceConfig.characteristicUUID,
-                            deviceConfig.timeSyncUUID,
-                            deviceConfig.alarmTargetUUID,
-                            deviceConfig.wifiControlUUID,
-                            deviceConfig.doorOpenUUID);
-        setBluetoothCallbacks();
+        bluetoothCharacteristics = {
+            {deviceConfig.characteristicUUID, BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY},
+            {deviceConfig.timeSyncUUID,       BLECharacteristic::PROPERTY_WRITE},
+            {deviceConfig.alarmTargetUUID,    BLECharacteristic::PROPERTY_WRITE},
+            {deviceConfig.wifiControlUUID,    BLECharacteristic::PROPERTY_WRITE}
+        };
+        bluetooth.configure(deviceConfig.bleDeviceName, deviceConfig.serviceUUID, bluetoothCharacteristics);
         bluetooth.begin();
     }
 

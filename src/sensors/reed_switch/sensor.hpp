@@ -23,12 +23,13 @@ class ReedSwitchSensor : public Sensor
 {
     // ── Private members ───────────────────────────────────────────────────
     private:
-        volatile bool doorOpened = false;  // Set from the Bluetooth callback, cleared by read()
-        volatile uint32_t doorOpenEventCountSinceLastRead = 0;  // Number of door open events since the last read
+        bool doorOpened = false;  // Set when an advertisement is processed, cleared by read()
+        uint32_t doorOpenEventCountSinceLastRead = 0;  // Number of door open events since the last read
 
         bool trackingOpen = false;                                 // True if the door is currently being tracked as open
-        volatile uint32_t openSinceMs = 0;                         // Timestamp when the door was first detected as open
-        volatile uint32_t lastOpenMessageMs = 0;                   // Timestamp when the last "door open" message was received
+        bool hasOpenMessage = false;                              // Retain timestamps when a queued message is processed late
+        uint32_t openSinceMs = 0;                                 // Timestamp when the door was first detected as open
+        uint32_t lastOpenMessageMs = 0;                           // Timestamp when the last "door open" message was received
         constexpr static uint32_t OPEN_MESSAGE_TIMEOUT_MS = 2000;  // Timeout for considering the door as no longer open after the last message
 
     // ── Public interface ────────────────────────────────────────────────────
@@ -45,8 +46,9 @@ class ReedSwitchSensor : public Sensor
         /**
          * @brief Record the door state received from the remote node.
          * @param open true if the door is open.
+         * @param receivedAtMs millis() timestamp when the advertisement arrived.
          */
-        void onStateReceived(bool open);
+        void onStateReceived(bool open, uint32_t receivedAtMs);
 
         /**
          * @brief Read and consume the "door opened" event.
@@ -92,20 +94,20 @@ inline bool ReedSwitchSensor::begin()
     return true;
 }
 
-inline void ReedSwitchSensor::onStateReceived(bool open)
+inline void ReedSwitchSensor::onStateReceived(bool open, uint32_t receivedAtMs)
 {
     // Update the tracking state based on the received door state.
     if (open)
     {
-        uint32_t now = millis();
+        uint32_t now = receivedAtMs;
 
-        if (!trackingOpen)
+        if (!hasOpenMessage || now - lastOpenMessageMs >= OPEN_MESSAGE_TIMEOUT_MS)
         {
-            // First time the door is detected as open, record the timestamp.
-            trackingOpen = true;
             openSinceMs = now;
             doorOpenEventCountSinceLastRead++;
         }
+        trackingOpen = true;
+        hasOpenMessage = true;
         // Update the timestamp of the last "door open" message.
         lastOpenMessageMs = now;
 
@@ -131,8 +133,6 @@ inline void ReedSwitchSensor::update()
     if (trackingOpen && millis() - lastOpenMessageMs >= OPEN_MESSAGE_TIMEOUT_MS)
     {
         trackingOpen = false;
-        lastOpenMessageMs = 0;
-        openSinceMs = 0;
     }
 }
 

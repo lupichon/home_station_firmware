@@ -142,6 +142,7 @@ class Station
         void handleMeasurements();
         void handleAccumulator();
         void handleBluetooth();
+        void handleBluetoothEvents();
 
         // ---- Debug (station_debug.cpp) ----
         #if DEBUG_ENABLE
@@ -169,6 +170,7 @@ class Station
 
         // ---- Communication ----
         BluetoothCommunication bluetooth;
+        std::vector<BluetoothCharacteristicConfig> bluetoothCharacteristics;
         WiFiCommunication      wifi;
         LoRaWANCommunication   lorawan;
 
