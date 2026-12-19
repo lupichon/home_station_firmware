@@ -65,7 +65,8 @@ class StatusLED
             ALARM_ARMED          = 1 << 3, //The alarm system is armed.
             BUTTON_HELD          = 1 << 4, //A button is currently held.
             TIME_SYNCED          = 1 << 5, //System time has been synchronized.
-            LORAWAN_TX           = 1 << 6  //A LoRaWAN transmission has occurred recently.
+            LORAWAN_TX           = 1 << 6, //A LoRaWAN transmission has occurred recently.
+            DOOR_OPEN            = 1 << 7  //The door is currently open.
         };
 
         /**
@@ -399,6 +400,9 @@ inline StatusLED::BlinkProfile StatusLED::colorFor(Indicator i)
         
         case Indicator::LORAWAN_TX:
             return {LEDColor::MAGENTA, Delay::MS_0, Delay::MS_0, false};
+        
+        case Indicator::DOOR_OPEN:
+            return {LEDColor::PURE_WHITE, Delay::MS_0, Delay::MS_0, false};
 
         default:
             return {LEDColor::OFF, Delay::MS_0, Delay::MS_0, false};

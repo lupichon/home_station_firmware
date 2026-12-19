@@ -107,6 +107,7 @@ void Station::handleLED()
     statusLED.setIndicator(StatusLED::Indicator::BUTTON_HELD, button.isHeld());
     statusLED.setIndicator(StatusLED::Indicator::TIME_SYNCED, systemClock.isSynchronized() && systemClock.isSynchronizedSince() <= 30);
     statusLED.setIndicator(StatusLED::Indicator::LORAWAN_TX, lorawan.getLastLoRaTwMs() > 0 && (millis() - lorawan.getLastLoRaTwMs() < 30000));
+    statusLED.setIndicator(StatusLED::Indicator::DOOR_OPEN, doorSensor.isOpen());
 }
 
 // Handle the button press and hold events, including reboot on long press

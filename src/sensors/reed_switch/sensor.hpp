@@ -66,6 +66,12 @@ class ReedSwitchSensor : public Sensor
         uint32_t getOpenDurationMs() const;
 
         /**
+         * @brief Check if the door is currently open.
+         * @return true if the door is open, false otherwise.
+         */
+        bool isOpen() const;
+
+        /**
          * @brief Format the door state of a measurement for display.
          * @param m Measurement containing the door state.
          * @return Pointer to a formatted null-terminated string.
@@ -140,6 +146,11 @@ inline uint32_t ReedSwitchSensor::getOpenDurationMs() const
         return lastOpenMessageMs - openSinceMs;
     }
     return 0;
+}
+
+inline bool ReedSwitchSensor::isOpen() const
+{
+    return trackingOpen;
 }
 
 inline const char* ReedSwitchSensor::displayValue(const Measurement& m) const
