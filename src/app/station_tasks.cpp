@@ -222,7 +222,7 @@ void Station::handleBluetooth()
 
     if (!isCommEnabled(deviceConfig.enabledCommsMask, BLUETOOTH_BIT))
     {
-        status.bluetoothOK = true;
+        status.bluetoothOK = !bluetoothDroppedEventsActive;
         return;
     }
 
@@ -234,7 +234,7 @@ void Station::handleBluetooth()
 
     if (!bluetooth.hasConnectedClient())
     {
-        status.bluetoothOK = true;
+        status.bluetoothOK = !bluetoothDroppedEventsActive;
         return;
     }
 
@@ -244,18 +244,28 @@ void Station::handleBluetooth()
         DEBUG_PRINTLN("Bluetooth: measurement characteristic not configured");
         return;
     }
-    status.bluetoothOK = bluetooth.send(bluetoothCharacteristics.front(), encryptedBuffer, encryptedDataSize);
+    bool sent = bluetooth.send(bluetoothCharacteristics.front(), encryptedBuffer, encryptedDataSize);
+    status.bluetoothOK = sent && !bluetoothDroppedEventsActive;
 
-    DEBUG_PRINTLN(status.bluetoothOK ? "Data sent over Bluetooth : " + String(encryptedDataSize) + " bytes" : "Failed to send data over Bluetooth.");
+    DEBUG_PRINTLN(sent ? "Data sent over Bluetooth : " + String(encryptedDataSize) + " bytes" : "Failed to send data over Bluetooth.");
 }
 
 // Handle incoming Bluetooth events, such as advertisements and write requests
 void Station::handleBluetoothEvents()
 {
+    if(!isCommEnabled(deviceConfig.enabledCommsMask, BLUETOOTH_BIT))
+        return;
+
     uint32_t dropped = bluetooth.consumeDroppedEvents();
     if (dropped > 0) 
     {
+        bluetoothLastDroppedMs = static_cast<uint32_t>(millis());
+        bluetoothDroppedEventsActive = true;
         DEBUG_PRINTLN("Bluetooth: " + String(dropped) + " event(s) dropped");
+    }
+    else if (bluetoothDroppedEventsActive && static_cast<uint32_t>(millis() - bluetoothLastDroppedMs) >= 60000U)
+    {
+        bluetoothDroppedEventsActive = false;
     }
 
     BluetoothEvent event;
@@ -282,6 +292,7 @@ void Station::handleBluetoothEvents()
                 uint32_t value;
                 memcpy(&value, event.value, sizeof(value));
                 systemClock.sync(value + (static_cast<uint32_t>(millis()) - event.receivedAtMs) / 1000U);
+                DEBUG_PRINTLN("Bluetooth: time synchronized.");
             }
             else if (uuid.equals(BLEUUID(deviceConfig.alarmTargetUUID.c_str())))
             {
@@ -293,6 +304,7 @@ void Station::handleBluetoothEvents()
                 uint32_t value;
                 memcpy(&value, event.value, sizeof(value));
                 alarmManager.setAlarm(value);
+                DEBUG_PRINTLN("Bluetooth: alarm target set.");
             }
             else if (uuid.equals(BLEUUID(deviceConfig.wifiControlUUID.c_str())))
             {
@@ -306,11 +318,13 @@ void Station::handleBluetoothEvents()
                     if (isCommEnabled(deviceConfig.enabledCommsMask, WIFI_BIT))
                     {
                         wifi.begin();
+                        DEBUG_PRINTLN("Bluetooth: WiFi started.");
                     }
                 }
                 else
                 {
                     wifi.stop();
+                    DEBUG_PRINTLN("Bluetooth: WiFi stopped.");
                 }
             }
             else

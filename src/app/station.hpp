@@ -212,6 +212,9 @@ class Station
 
         unsigned long rebootAtMs = 0;   // millis() at which to restart, 0 when no restart is pending
 
+        uint32_t bluetoothLastDroppedMs = 0;
+        bool bluetoothDroppedEventsActive = false;
+
         // ---- Button state ----
         unsigned long buttonPressStartMs    = 0;
         bool          buttonWifiTriggered   = false;

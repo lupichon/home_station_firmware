@@ -34,7 +34,7 @@ class BluetoothCommunication : public Communication, public BLEServerCallbacks, 
         std::vector<BluetoothCharacteristicConfig>* characteristics = nullptr;
 
         QueueHandle_t events = nullptr;   // FreeRTOS queue for incoming Bluetooth events
-        std::atomic<uint32_t> droppedEvents{0};
+        std::atomic<uint32_t> droppedEvents{0}; // Count of events dropped due to a full queue
 
         BLEServer* server;      // Pointer to the BLE server
         BLEService* service;    // Pointer to the BLE service
@@ -138,7 +138,6 @@ inline bool BluetoothCommunication::begin()
 {
     if (!characteristics)
     {
-        Serial.println("Bluetooth: characteristics not configured");
         return false;
     }
     // Initialize the BLE device
@@ -166,7 +165,6 @@ inline bool BluetoothCommunication::begin()
     events = xQueueCreate(BluetoothEvent::QUEUE_CAPACITY, sizeof(BluetoothEvent));
     if (!events)
     {
-        Serial.println("Bluetooth: unable to create event queue");
         return false;
     }
 
@@ -276,7 +274,6 @@ inline void BluetoothCommunication::onWrite(BLECharacteristic* characteristic)
     const auto value = characteristic->getValue();
     if (value.length() > BluetoothEvent::MAX_VALUE_SIZE)
     {
-        Serial.println("Bluetooth: write value too long");
         return;
     }
     BluetoothEvent event{};
@@ -284,7 +281,6 @@ inline void BluetoothCommunication::onWrite(BLECharacteristic* characteristic)
     const auto uuid = characteristic->getUUID().toString();
     if (uuid.length() >= sizeof(event.uuid))
     {
-        Serial.println("Bluetooth: characteristic UUID too long");
         return;
     }
     memcpy(event.uuid, uuid.c_str(), uuid.length() + 1);
@@ -305,7 +301,6 @@ inline void BluetoothCommunication::onResult(BLEAdvertisedDevice advertisedDevic
         const auto uuid = advertisedDevice.getServiceUUID(i).toString();
         if (uuid.length() >= sizeof(event.uuid))
         {
-            Serial.println("Bluetooth: service UUID too long");
             continue;
         }
         memcpy(event.uuid, uuid.c_str(), uuid.length() + 1);
