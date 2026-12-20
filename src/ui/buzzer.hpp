@@ -1,6 +1,6 @@
 /**
  * @file    buzzer.hpp
- * @brief   Escalating-pattern buzzer interface for the HomeStation device.
+ * @brief   Sound profile buzzer interface for the HomeStation device.
  * @author  Lucas Pichon
  * @date    2026-08-16
  */
@@ -26,6 +26,11 @@ class Buzzer
 {
     // ── Public interface ────────────────────────────────────────────────────
     public:
+        enum class Sound
+        {
+            ALARM
+        };
+
         /**
          * @brief Constructor for Buzzer.
          * @param pin  GPIO pin connected to the buzzer.
@@ -40,9 +45,10 @@ class Buzzer
         void begin();
 
         /**
-         * @brief Start the escalating beep pattern from the beginning.
+         * @brief Start the selected beep pattern from the beginning.
+         * @param sound Sound profile to play.
          */
-        void start();
+        void start(Sound sound);
 
         /**
          * @brief Stop the beep pattern immediately and silence the buzzer.
@@ -67,40 +73,65 @@ class Buzzer
         BuzzerType type;          // Type of buzzer (ACTIVE or PASSIVE)
         uint8_t toneChannel;      // PWM channel for PASSIVE buzzer (ignored for ACTIVE buzzers)
 
-        bool running = false;         // Whether the beep pattern is currently running
-        bool beepOn = false;          // Whether the buzzer is currently sounding within a cycle
-        unsigned long lastToggle = 0; // Timestamp of the last on/off transition
-        uint16_t cycleCount = 0;      // Number of completed beep cycles since start()
-
-        // Constants defining the escalating beep pattern
-        static constexpr uint16_t BEEP_ON_MS = 300;          // duration of each beep in milliseconds
-        static constexpr uint16_t BEEP_OFF_MS_START = 700;   // initial pause duration between beeps in milliseconds
-        static constexpr uint16_t BEEP_OFF_MS_MIN = 150;     // minimum pause duration between beeps in milliseconds
-        static constexpr uint16_t ESCALATE_EVERY_CYCLES = 4; // accelerate the pattern every N completed beep cycles
-        static constexpr uint16_t ESCALATE_STEP_MS = 100;    // amount by which the pause duration is reduced after each escalation
-        static constexpr uint16_t TONE_FREQ_START = 1500;    // initial frequency for PASSIVE buzzer in Hz
-        static constexpr uint16_t TONE_FREQ_MAX = 2500;      // maximum frequency for PASSIVE buzzer in Hz
-        static constexpr uint16_t TONE_FREQ_STEP = 100;      // amount by which the frequency is increased after each escalation in Hz
+        bool running = false;           // Whether the buzzer is currently active
+        unsigned long stepStartMs = 0;  // Timestamp when the current step started
+        uint32_t completedCycles = 0;   // Number of completed playback cycles
+        uint8_t stepIndex = 0;          // Index of the current step within the sequence
 
         /**
-         * @brief Drive the buzzer pin on or off, according to its type.
-         * @param on true to sound the buzzer, false to silence it.
+         * @brief Value adjusted after each progression interval and clamped at its limit.
          */
-        void setPin(bool on);
+        struct Progression
+        {
+            uint32_t initial; // Starting value
+            int32_t change;   // Signed change per interval; zero keeps the value fixed
+            uint32_t limit;   // Maximum for a positive change, minimum for a negative change
+        };
 
         /**
-         * @brief Compute the current silence duration between beeps,
-         *        which shrinks progressively as cycleCount increases.
-         * @return The current off-duration in milliseconds.
+         * @brief One timed sound or silence in a sequence.
          */
-        uint16_t currentOffDuration() const;
+        struct SoundStep
+        {
+            Progression durationMs;  // Duration in milliseconds; zero holds the step until stopped
+            Progression frequencyHz; // Frequency in hertz; zero means silence
+        };
 
         /**
-         * @brief Compute the current tone frequency for a PASSIVE buzzer,
-         *        which rises progressively as cycleCount increases.
-         * @return The current tone frequency in Hz.
+         * @brief Sequence of sound steps and its playback settings.
          */
-        uint16_t currentToneFreq() const;
+        struct SoundProfile
+        {
+            const SoundStep* steps;       // Array of steps, which must outlive playback
+            uint8_t stepCount;            // Number of steps in the array
+            uint32_t progressEveryCycles; // Completed sequences per change; zero disables progression
+            bool repeat;                  // Repeat the sequence, or stop after its final step
+        };
+
+        SoundProfile profile = {};
+
+        /**
+         * @brief Drive the buzzer at the requested frequency, or silence it at zero.
+         * @param frequencyHz Frequency for a passive buzzer, or zero for silence.
+         */
+        void setPin(uint32_t frequencyHz);
+
+        /**
+         * @brief Compute a step value from the number of completed cycles.
+         */
+        uint32_t currentValue(const Progression& progression) const;
+
+        /**
+         * @brief Apply the current step and start its timer.
+         */
+        void beginStep(unsigned long now);
+
+        /**
+         * @brief Retrieve the sound profile for a given sound type.
+         * @param sound The sound type.
+         * @return The corresponding sound profile.
+         */
+        SoundProfile profileFor(Sound sound) const;
 };
 
 // ============================================================
@@ -120,7 +151,7 @@ inline Buzzer::Buzzer(uint8_t pin, BuzzerType type, uint8_t toneChannel) : pin(p
 inline void Buzzer::begin()
 {
     pinMode(pin, OUTPUT);
-    setPin(false);
+    setPin(0);
     if (type == BuzzerType::PASSIVE)
     {
         setToneChannel(toneChannel);
@@ -131,18 +162,20 @@ inline void Buzzer::begin()
 // Pattern Control
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline void Buzzer::start()
+inline void Buzzer::start(Sound sound)
 {
+    setPin(0);
+    profile = profileFor(sound);
     running = true;
-    beepOn = false;
-    cycleCount = 0;
-    lastToggle = millis();
+    completedCycles = 0;
+    stepIndex = 0;
+    beginStep(millis());
 }
 
 inline void Buzzer::stop()
 {
     running = false;
-    setPin(false);
+    setPin(0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -154,46 +187,38 @@ inline void Buzzer::update()
     if (!running) return;
 
     unsigned long now = millis();
-    unsigned long elapsed = now - lastToggle;
+    uint32_t durationMs = currentValue(profile.steps[stepIndex].durationMs);
+    if (durationMs == 0 || now - stepStartMs < durationMs) return;
 
-    if (beepOn)
+    ++stepIndex;
+    if (stepIndex >= profile.stepCount)
     {
-        // Buzzer is currently sounding: check if it's time to turn it off
-        if (elapsed >= BEEP_ON_MS)
+        if (!profile.repeat)
         {
-            setPin(false);
-            beepOn = false;
-            lastToggle = now;
-            cycleCount++;
+            stop();
+            return;
         }
+        stepIndex = 0;
+        if (completedCycles < UINT32_MAX) ++completedCycles;
     }
-    else
-    {
-        // Buzzer is currently silent: check if it's time to turn it on
-        if (elapsed >= currentOffDuration())
-        {
-            setPin(true);
-            beepOn = true;
-            lastToggle = now;
-        }
-    }
+    beginStep(now);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Hardware Drive
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline void Buzzer::setPin(bool on)
+inline void Buzzer::setPin(uint32_t frequencyHz)
 {
     if (type == BuzzerType::ACTIVE)
     {
-        digitalWrite(pin, on ? HIGH : LOW);
+        digitalWrite(pin, frequencyHz != 0 ? HIGH : LOW);
     }
     else
     {
-        if (on)
+        if (frequencyHz != 0)
         {
-            tone(pin, currentToneFreq());
+            tone(pin, frequencyHz);
         }
         else
         {
@@ -206,20 +231,67 @@ inline void Buzzer::setPin(bool on)
 // Escalation Helpers
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline uint16_t Buzzer::currentOffDuration() const
+inline uint32_t Buzzer::currentValue(const Progression& progression) const
 {
-    uint16_t steps = cycleCount / ESCALATE_EVERY_CYCLES;
-    int32_t off = (int32_t)BEEP_OFF_MS_START - steps * ESCALATE_STEP_MS;
-    if (off < BEEP_OFF_MS_MIN) off = BEEP_OFF_MS_MIN;
-    return (uint16_t)off;
+    if (profile.progressEveryCycles == 0 || progression.change == 0) return progression.initial;
+
+    uint32_t increments = completedCycles / profile.progressEveryCycles;
+    uint64_t magnitude = progression.change > 0
+        ? static_cast<uint64_t>(progression.change)
+        : static_cast<uint64_t>(-static_cast<int64_t>(progression.change));
+    uint64_t adjustment = magnitude * increments;
+
+    if (progression.change > 0)
+    {
+        if (progression.limit <= progression.initial || adjustment >= progression.limit - progression.initial)
+            return progression.limit;
+        return progression.initial + static_cast<uint32_t>(adjustment);
+    }
+
+    if (progression.limit >= progression.initial || adjustment >= progression.initial - progression.limit)
+        return progression.limit;
+    return progression.initial - static_cast<uint32_t>(adjustment);
 }
 
-inline uint16_t Buzzer::currentToneFreq() const
+inline void Buzzer::beginStep(unsigned long now)
 {
-    uint16_t steps = cycleCount / ESCALATE_EVERY_CYCLES;
-    uint32_t freq = TONE_FREQ_START + steps * TONE_FREQ_STEP;
-    if (freq > TONE_FREQ_MAX) freq = TONE_FREQ_MAX;
-    return (uint16_t)freq;
+    stepStartMs = now;
+    setPin(currentValue(profile.steps[stepIndex].frequencyHz));
+}
+
+inline Buzzer::SoundProfile Buzzer::profileFor(Sound sound) const
+{
+    static constexpr SoundStep alarmSteps[] = {
+        {{700, -100, 150}, {0, 0, 0}},          // Silence: starts at 700 ms, decreases by 100 ms per progression, minimum 150 ms. Silence so {0,0,0}
+        {{300, 0, 300}, {1500, 100, 2500}}      // Beep: fixed 300 ms, starts at 1500 Hz, increases by 100 Hz per progression, maximum 2500 Hz
+    };
+    /*  Cycles	 Silence	Sound Frequency   Beep Duration 
+        1 - 4	 700 ms	    1500 Hz              300 ms 
+        5 - 8	 600 ms	    1600 Hz              300 ms 
+        9 - 12	 500 ms	    1700 Hz              300 ms         
+        13 - 16	 400 ms	    1800 Hz              300 ms
+        17 - 20	 300 ms	    1900 Hz              300 ms
+        21 - 24	 200 ms	    2000 Hz              300 ms
+        25 - 28	 150 ms	    2100 Hz              300 ms
+        29 - 32	 150 ms	    2200 Hz              300 ms
+        33 - 36	 150 ms	    2300 Hz              300 ms
+        37 - 40	 150 ms	    2400 Hz              300 ms
+        41+	     150 ms	    2500 Hz              300 ms
+
+    return {alarmSteps, 2, 4, true};
+    2 : number of steps in the sequence
+    4 : number of completed cycles between progression increments
+    true : whether the sequence repeats
+    */
+
+
+    switch (sound)
+    {
+        case Sound::ALARM:
+            return {alarmSteps, 2, 4, true};
+        default:
+            return {alarmSteps, 2, 4, true};
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

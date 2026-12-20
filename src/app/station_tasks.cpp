@@ -43,7 +43,7 @@ void Station::handleBuzzer()
     bool shouldBuzz = (!buzzerAlarmAlertMuted && alarmAlert) || (!buzzerDoorAlertMuted && doorAlert);
     if (shouldBuzz && !buzzer.isActive())
     {
-        buzzer.start();
+        buzzer.start(Buzzer::Sound::ALARM);
     }
     else if (!shouldBuzz && buzzer.isActive())
     {
