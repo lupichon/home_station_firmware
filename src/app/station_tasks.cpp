@@ -40,12 +40,21 @@ void Station::handleBuzzer()
         buzzerAlarmAlertMuted = false;
     }
 
-    bool shouldBuzz = (!buzzerAlarmAlertMuted && alarmAlert) || (!buzzerDoorAlertMuted && doorAlert);
-    if (shouldBuzz && !buzzer.isActive())
+    if (!buzzerAlarmAlertMuted && alarmAlert)           // Priority 1: Alarm alert
     {
-        buzzer.start();
+        if (!buzzer.isPlaying(Buzzer::Sound::ALARM))
+        {
+            buzzer.start(Buzzer::Sound::ALARM);
+        }
     }
-    else if (!shouldBuzz && buzzer.isActive())
+    else if (!buzzerDoorAlertMuted && doorAlert)        // Priority 2: Door alert
+    {
+        if (!buzzer.isPlaying(Buzzer::Sound::DOOR_ALERT))
+        {
+            buzzer.start(Buzzer::Sound::DOOR_ALERT);
+        }
+    }
+    else if (buzzer.isActive())
     {
         buzzer.stop();
     }
@@ -121,12 +130,12 @@ void Station::handleButton()
     {
         if (buzzer.isActive())
         {
-            if (alarmManager.isRinging())
+            if (buzzer.isPlaying(Buzzer::Sound::ALARM))
             {
                 alarmManager.dismiss();
                 buzzerAlarmAlertMuted = true;
             }
-            else
+            else if(buzzer.isPlaying(Buzzer::Sound::DOOR_ALERT))
             {
                 buzzerDoorAlertMuted = true;
             }
