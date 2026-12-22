@@ -51,7 +51,7 @@ class FC51Sensor : public InterruptSensor
 // ─────────────────────────────────────────────────────────────────────────────
 
 inline FC51Sensor::FC51Sensor(int pin)
-    : InterruptSensor("FC-51", FC51_BIT, pin, LOW, true) // Output goes LOW when an obstacle is detected
+    : InterruptSensor("FC-51", FC51_BIT, pin, LOW, true, 50) // Output goes LOW when an obstacle is detected
 {
 }
 
