@@ -59,19 +59,19 @@ void Station::initCommunication()
 
     if (isCommEnabled(deviceConfig.enabledCommsMask, BLUETOOTH_BIT))
     {
-        bluetooth.configure(deviceConfig.bleDeviceName,
-                            deviceConfig.serviceUUID,
-                            deviceConfig.characteristicUUID,
-                            deviceConfig.timeSyncUUID,
-                            deviceConfig.alarmTargetUUID,
-                            deviceConfig.wifiControlUUID,
-                            deviceConfig.doorOpenUUID);
-        setBluetoothCallbacks();
+        bluetoothCharacteristics = {
+            {deviceConfig.characteristicUUID, BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY},
+            {deviceConfig.timeSyncUUID,       BLECharacteristic::PROPERTY_WRITE},
+            {deviceConfig.alarmTargetUUID,    BLECharacteristic::PROPERTY_WRITE},
+            {deviceConfig.wifiControlUUID,    BLECharacteristic::PROPERTY_WRITE}
+        };
+        bluetooth.configure(deviceConfig.bleDeviceName, deviceConfig.serviceUUID, bluetoothCharacteristics);
         bluetooth.begin();
     }
 
     if (isCommEnabled(deviceConfig.enabledCommsMask, LORAWAN_BIT))
     {
+        const uint32_t uplinkIntervalS = static_cast<uint32_t>(deviceConfig.lorawanUplinkIntervalMinutes) * 60U;
         lorawanPtr = &lorawan; // Pointer to the LoRaWANCommunication instance for LMIC callbacks
         lorawan.configure(SPI_NSS_PIN, SX1276_RST_PIN, SX1276_DIO0_PIN, SX1276_DIO1_PIN,
                           deviceConfig.devEui, deviceConfig.appEui, deviceConfig.appKey,
@@ -83,8 +83,8 @@ void Station::initCommunication()
                               size_t len = serialize(avg, buf, maxLen);
                               return static_cast<uint8_t>(len);
                           },
-                          LORAWAN_AUTO_UPLINK_INTERVAL_S,
-                          LORAWAN_FIRST_UPLINK_UPTIME_S);
+                          uplinkIntervalS,
+                          SENSOR_WARMUP_S + uplinkIntervalS);
         setLoRaWANCallbacks();
         lorawan.begin();
     }
@@ -122,4 +122,14 @@ void Station::initWatchdog()
     constexpr int WATCHDOG_TIMEOUT_S = 30;
     esp_task_wdt_init(WATCHDOG_TIMEOUT_S, true);
     esp_task_wdt_add(NULL);
+}
+
+// Initialize the measurement accumulator
+void Station::initAccumulator()
+{
+    accumulator.motion.setThreshold(deviceConfig.motionEventThreshold);
+    accumulator.obstacle.setThreshold(deviceConfig.obstacleEventThreshold);
+    accumulator.vibration.setThreshold(deviceConfig.vibrationEventThreshold);
+    accumulator.doorOpen.setThreshold(deviceConfig.doorOpenEventThreshold);
+    accumulator.sound.setThreshold(deviceConfig.soundDurationThresholdMs);
 }

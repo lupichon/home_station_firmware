@@ -61,6 +61,7 @@ void Station::setup()
     initAlarmManager();
     initCommunication();
     initSensors();
+    initAccumulator();
 
     #if DEBUG_ENABLE
     printDebugInfo();
@@ -76,6 +77,7 @@ void Station::loop()
     // Task executed every iteration
     handleWatchdog();
     handleReboot();
+    handleBluetoothEvents();
     handleLoRaWAN();
     handleWifi();
     handleSensorsUpdate();

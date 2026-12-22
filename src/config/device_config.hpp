@@ -31,6 +31,7 @@ struct DeviceConfig
     uint8_t devEui[8];    // LoRaWAN device EUI (8 bytes)
     uint8_t appEui[8];    // LoRaWAN application EUI (8 bytes)
     uint8_t appKey[16];   // LoRaWAN application key (16 bytes)
+    uint16_t lorawanUplinkIntervalMinutes; // Automatic uplink interval in minutes
 
     // ── Bluetooth ────────────────────────────────────────────────────────
     String bleDeviceName;        // BLE device name
@@ -46,10 +47,15 @@ struct DeviceConfig
     String wifiApPassword;   // Password of the WiFi access point
 
     // ── Sensors ──────────────────────────────────────────────────────────
-    uint16_t enabledSensorsMask = 0x0000;   // Bitmask of enabled sensors (see SensorsBit)
-    uint16_t soundThresholdRaw = 0;         // Raw sound threshold value for the MAX9814 sensor
-    uint16_t doorAlertDelaySeconds = 10;    // Delay in seconds before triggering a door alert
-    bool pressureAtSeaLevel = false;        // Whether the pressure reading is adjusted to sea level
+    uint16_t enabledSensorsMask;            // Bitmask of enabled sensors (see SensorsBit)
+    uint16_t soundThresholdRaw;             // Raw sound threshold value for the MAX9814 sensor
+    uint16_t doorAlertDelaySeconds;         // Delay in seconds before triggering a door alert
+    bool pressureAtSeaLevel;                // Whether the pressure reading is adjusted to sea level
+    uint16_t motionEventThreshold;          // Motion event threshold
+    uint16_t obstacleEventThreshold;        // Obstacle event threshold
+    uint16_t vibrationEventThreshold;       // Vibration event threshold
+    uint16_t doorOpenEventThreshold;        // Door open event threshold
+    uint16_t soundDurationThresholdMs;      // Sound duration threshold in milliseconds
 
     // ── Communication ────────────────────────────────────────────────────
     uint8_t enabledCommsMask = 0x00; // Bitmask of enabled communication interfaces (see CommsBit)

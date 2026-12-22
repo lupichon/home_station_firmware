@@ -359,7 +359,8 @@ inline bool LoRaWANCommunication::send(uint8_t* data, size_t size)
 
 inline void LoRaWANCommunication::scheduleNextSend(uint32_t delayS)
 {
-    os_setTimedCallback(&sendjob, os_getTime() + sec2osticks(delayS), doSendRelay);
+    ostime_t deadline = static_cast<ostime_t>(static_cast<uint32_t>(os_getTime()) + static_cast<uint32_t>(sec2osticks(delayS)));
+    os_setTimedCallback(&sendjob, deadline, doSendRelay);
 }
 
 inline void LoRaWANCommunication::handleAutoSend()

@@ -51,7 +51,7 @@ class FC51Sensor : public InterruptSensor
 // ─────────────────────────────────────────────────────────────────────────────
 
 inline FC51Sensor::FC51Sensor(int pin)
-    : InterruptSensor("FC-51", FC51_BIT, pin, LOW, true) // Output goes LOW when an obstacle is detected
+    : InterruptSensor("FC-51", FC51_BIT, pin, LOW, true, 50) // Output goes LOW when an obstacle is detected
 {
 }
 
@@ -63,7 +63,7 @@ inline FC51Sensor::FC51Sensor(int pin)
 inline bool FC51Sensor::read(Measurement& m)
 {
     // Copy the obstacle event into the Measurement structure
-    m.obstacle = consumeEvent();
+    m.obstacle = consumeEvent(m.obstacleCount);
 
     return true;
 }

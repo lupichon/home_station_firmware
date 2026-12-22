@@ -23,6 +23,7 @@ namespace ConfigDefaults
     inline constexpr uint8_t DEV_EUI[8]  = {0};
     inline constexpr uint8_t APP_EUI[8]  = {0};
     inline constexpr uint8_t APP_KEY[16] = {0};
+    inline constexpr uint16_t LORAWAN_UPLINK_INTERVAL_MINUTES = 10;
 
     // ── Bluetooth ────────────────────────────────────────────────────────
     inline constexpr const char* BLE_DEVICE_NAME      = "HomeStation";
@@ -51,5 +52,12 @@ namespace ConfigDefaults
     // ── Sound ────────────────────────────────────────────────────────────
     inline constexpr uint16_t SOUND_THRESHOLD_RAW = 0;
     inline constexpr uint16_t DOOR_ALERT_DELAY_SECONDS = 10;  
+
+    // ── LoRaWAN event filters ────────────────────────────────────────────
+    inline constexpr uint16_t MOTION_EVENT_THRESHOLD      = 3;
+    inline constexpr uint16_t OBSTACLE_EVENT_THRESHOLD    = 1;
+    inline constexpr uint16_t VIBRATION_EVENT_THRESHOLD   = 1;
+    inline constexpr uint16_t DOOR_OPEN_EVENT_THRESHOLD   = 1;
+    inline constexpr uint16_t SOUND_DURATION_THRESHOLD_MS = 50;
     
 }

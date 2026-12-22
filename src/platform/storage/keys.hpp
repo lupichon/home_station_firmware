@@ -13,6 +13,7 @@ namespace StorageKeys
     inline constexpr const char* devEUIKey              = "devEui";
     inline constexpr const char* appEUIKey              = "appEui";
     inline constexpr const char* appKeyKey              = "appKey";
+    inline constexpr const char* lorawanIntervalKey     = "loraInter";
     inline constexpr const char* bleNameKey             = "bleName";
     inline constexpr const char* serviceUUIDKey         = "serUUID";
     inline constexpr const char* characteristicUUIDKey  = "charUUID";
@@ -32,4 +33,9 @@ namespace StorageKeys
     inline constexpr const char* soundThresholdRawKey   = "soundThresh";
     inline constexpr const char* doorAlertDelayKey      = "doAlerDelay";
     inline constexpr const char* pressureAtSeaLevelKey  = "pressSeaLvl";
+    inline constexpr const char* motionEventThrKey      = "motEvtThr";
+    inline constexpr const char* obstacleEventThrKey    = "obstEvtThr";
+    inline constexpr const char* vibrationEventThrKey   = "vibrEvtThr";
+    inline constexpr const char* doorOpenEventThrKey    = "doorEvtThr";
+    inline constexpr const char* soundDurationThrKey    = "soundDurThr";
 }

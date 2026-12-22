@@ -38,13 +38,14 @@ class InterruptSensor : public Sensor
          * @param activeLevel Output level when something is detected (HIGH or LOW).
          * @param useLevel    Also report an event while the pin stays at its active level.
          */
-        InterruptSensor(const char* name, SensorsBit bit, int pin, int activeLevel, bool useLevel);
+        InterruptSensor(const char* name, SensorsBit bit, int pin, int activeLevel, bool useLevel, uint32_t debounceMs = 0);
 
         /**
-         * @brief Report and consume the current detection state.
+         * @brief Report and consume the current detection state and event count.
+         * @param count Receives the number of events since the previous read.
          * @return true if the sensor is considered active.
          */
-        bool consumeEvent();
+        bool consumeEvent(uint32_t& count);
 
     // ── Public interface ────────────────────────────────────────────────────
     public:
@@ -61,9 +62,9 @@ class InterruptSensor : public Sensor
 // Implementations of InterruptSensor methods
 // ============================================================
 
-inline InterruptSensor::InterruptSensor(const char* name, SensorsBit bit, int pin, int activeLevel, bool useLevel)
+inline InterruptSensor::InterruptSensor(const char* name, SensorsBit bit, int pin, int activeLevel, bool useLevel, uint32_t debounceMs)
     : Sensor(name, "", bit),
-      input(pin, activeLevel, useLevel)
+    input(pin, activeLevel, useLevel, debounceMs)
 {
 }
 
@@ -74,7 +75,7 @@ inline bool InterruptSensor::begin()
     return initialized;
 }
 
-inline bool InterruptSensor::consumeEvent()
+inline bool InterruptSensor::consumeEvent(uint32_t& count)
 {
-    return input.consumeEvent();
+    return input.consumeEvent(count);
 }

@@ -101,6 +101,7 @@ inline void ConfigManager::load()
     loadBytes(StorageKeys::devEUIKey, config.devEui, sizeof(config.devEui), ConfigDefaults::DEV_EUI);
     loadBytes(StorageKeys::appEUIKey, config.appEui, sizeof(config.appEui), ConfigDefaults::APP_EUI);
     loadBytes(StorageKeys::appKeyKey, config.appKey, sizeof(config.appKey), ConfigDefaults::APP_KEY);
+    config.lorawanUplinkIntervalMinutes = static_cast<uint16_t>(storage.getUInt(StorageKeys::lorawanIntervalKey, ConfigDefaults::LORAWAN_UPLINK_INTERVAL_MINUTES));
 
     // Bluetooth
     config.bleDeviceName      = loadString(StorageKeys::bleNameKey,            ConfigDefaults::BLE_DEVICE_NAME);
@@ -125,6 +126,11 @@ inline void ConfigManager::load()
     config.soundThresholdRaw  = static_cast<uint16_t>(storage.getUInt(StorageKeys::soundThresholdRawKey, ConfigDefaults::SOUND_THRESHOLD_RAW));
     config.doorAlertDelaySeconds = static_cast<uint16_t>(storage.getUInt(StorageKeys::doorAlertDelayKey, ConfigDefaults::DOOR_ALERT_DELAY_SECONDS));
     config.pressureAtSeaLevel = storage.getBool(StorageKeys::pressureAtSeaLevelKey, ConfigDefaults::PRESSURE_AT_SEA_LEVEL);
+    config.motionEventThreshold     = static_cast<uint16_t>(storage.getUInt(StorageKeys::motionEventThrKey,    ConfigDefaults::MOTION_EVENT_THRESHOLD));
+    config.obstacleEventThreshold   = static_cast<uint16_t>(storage.getUInt(StorageKeys::obstacleEventThrKey,  ConfigDefaults::OBSTACLE_EVENT_THRESHOLD));
+    config.vibrationEventThreshold  = static_cast<uint16_t>(storage.getUInt(StorageKeys::vibrationEventThrKey, ConfigDefaults::VIBRATION_EVENT_THRESHOLD));
+    config.doorOpenEventThreshold   = static_cast<uint16_t>(storage.getUInt(StorageKeys::doorOpenEventThrKey,  ConfigDefaults::DOOR_OPEN_EVENT_THRESHOLD));
+    config.soundDurationThresholdMs = static_cast<uint16_t>(storage.getUInt(StorageKeys::soundDurationThrKey,  ConfigDefaults::SOUND_DURATION_THRESHOLD_MS));
 
     loadBytes(StorageKeys::aesKeyKey, config.aesKey, sizeof(config.aesKey), ConfigDefaults::AES_KEY);
 
@@ -160,6 +166,7 @@ inline void ConfigManager::save(const DeviceConfig& incoming)
     update(StorageKeys::devEUIKey, config.devEui, incoming.devEui, sizeof(config.devEui));
     update(StorageKeys::appEUIKey, config.appEui, incoming.appEui, sizeof(config.appEui));
     update(StorageKeys::appKeyKey, config.appKey, incoming.appKey, sizeof(config.appKey));
+    update(StorageKeys::lorawanIntervalKey, config.lorawanUplinkIntervalMinutes, incoming.lorawanUplinkIntervalMinutes);
 
     update(StorageKeys::bleNameKey,            config.bleDeviceName,      incoming.bleDeviceName);
     update(StorageKeys::serviceUUIDKey,        config.serviceUUID,        incoming.serviceUUID);
@@ -179,6 +186,12 @@ inline void ConfigManager::save(const DeviceConfig& incoming)
     update(StorageKeys::soundThresholdRawKey,  config.soundThresholdRaw,  incoming.soundThresholdRaw);
     update(StorageKeys::doorAlertDelayKey,     config.doorAlertDelaySeconds, incoming.doorAlertDelaySeconds);
     update(StorageKeys::pressureAtSeaLevelKey, config.pressureAtSeaLevel, incoming.pressureAtSeaLevel);
+    
+    update(StorageKeys::motionEventThrKey,    config.motionEventThreshold,    incoming.motionEventThreshold);
+    update(StorageKeys::obstacleEventThrKey,  config.obstacleEventThreshold,  incoming.obstacleEventThreshold);
+    update(StorageKeys::vibrationEventThrKey, config.vibrationEventThreshold, incoming.vibrationEventThreshold);
+    update(StorageKeys::doorOpenEventThrKey,  config.doorOpenEventThreshold,  incoming.doorOpenEventThreshold);
+    update(StorageKeys::soundDurationThrKey,  config.soundDurationThresholdMs,incoming.soundDurationThresholdMs);
 
     update(StorageKeys::aesKeyKey, config.aesKey, incoming.aesKey, sizeof(config.aesKey));
 

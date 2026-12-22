@@ -162,40 +162,7 @@ void Station::setWifiCallbacks()
 // Set up the callbacks for Bluetooth communication to handle time synchronization and alarm target updates
 void Station::setBluetoothCallbacks()
 {
-    bluetooth.setTimeSyncCallback([this](uint32_t epoch)
-    {
-        systemClock.sync(epoch);
-        DEBUG_PRINTLN("Time synchronized: epoch=" + String(epoch));
-    });
-
-    bluetooth.setAlarmTargetCallback([this](uint32_t targetEpoch)
-    {
-        alarmManager.setAlarm(targetEpoch);
-        DEBUG_PRINTLN("Alarm target updated: targetEpoch=" + String(targetEpoch));
-    });
-
-    bluetooth.setWifiControlCallback([this](bool enable)
-    {
-        if (enable)
-        {
-            if (isCommEnabled(deviceConfig.enabledCommsMask, WIFI_BIT))
-            {
-                wifi.begin();
-                DEBUG_PRINTLN("WiFi enabled.");
-            }
-        }
-        else
-        {
-            wifi.stop();
-            DEBUG_PRINTLN("WiFi disabled.");
-        }
-    });
-
-    bluetooth.setDoorOpenCallback([this]()
-    {
-        doorSensor.onStateReceived(true);
-        DEBUG_PRINTLN("Door open.");
-    });
+    
 }
 
 // Set up the callbacks for LoRaWAN communication to handle join events and transmission completion

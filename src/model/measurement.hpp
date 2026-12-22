@@ -40,6 +40,12 @@ struct Measurement
     bool obstacle      = false;     // Whether an obstacle was detected
     bool vibration     = false;     // Whether vibration was detected
     bool doorOpen      = false;     // Whether the door was opened
+
+    uint32_t motionCount     = 0;     // Number of motion events since the last read
+    uint32_t soundDurationMs = 0;    // Longest continuous sound detection observed since the last read, in milliseconds
+    uint32_t obstacleCount   = 0;     // Number of obstacle events since the last read
+    uint32_t vibrationCount  = 0;     // Number of vibration events since the last read
+    uint32_t doorOpenCount   = 0;     // Number of door open events since the last read
 };
 
 // ============================================================
@@ -47,24 +53,82 @@ struct Measurement
 // ============================================================
 
 /**
+ * @brief Generic interface for accumulators that process input values and produce an output.
+ * 
+ * @tparam Input Type of the input values to be accumulated.
+ * @tparam Output Type of the output produced by the accumulator.
+ */
+template<typename Input, typename Output>
+struct Accumulator
+{
+    virtual ~Accumulator() = default;
+    virtual void add(Input value) = 0;
+    virtual Output get() const = 0;
+    virtual void reset() = 0;
+};
+
+/**
  * @brief Running sum and sample count for one numeric field.
  */
-struct RunningAverage
+struct RunningAverage : public Accumulator<float, float>
 {
     float    sum   = 0.0f;
     uint32_t count = 0;
 
-    void add(float value)
+    void add(float value) override
     {
         if (isnan(value)) return;
         sum += value;
         count++;
     }
 
-    float get() const { return count ? sum / count : NAN; }
+    float get() const override { return count ? sum / count : NAN; }
     uint32_t getCount() const { return count; }
     float getSum() const { return sum; }
-    void  reset()     { sum = 0.0f; count = 0; }
+    void  reset() override { sum = 0.0f; count = 0; }
+};
+
+/**
+ * @brief Accumulator that triggers when a threshold is reached.
+ */
+struct ThresholdAccumulator : public Accumulator<uint32_t, bool>
+{
+    uint32_t threshold;
+    uint32_t value = 0;
+
+    ThresholdAccumulator(uint32_t threshold=0): threshold(threshold) {}
+
+    void add(uint32_t value) override = 0;
+    void setThreshold(uint32_t threshold) { this->threshold = threshold; }
+    bool get() const override { return value!=0 && value >= threshold; }
+    uint32_t getValue() const { return value; }
+    void reset() override { value = 0; }
+};
+
+/**
+ * @brief Accumulator for counting events until a threshold is reached.
+ */
+struct EventCounter : public ThresholdAccumulator
+{
+    EventCounter(uint32_t threshold=0): ThresholdAccumulator(threshold) {}
+
+    void add(uint32_t counterEvent) override
+    {
+        value += counterEvent;
+    }
+};
+
+/**
+ * @brief Accumulator for tracking the maximum value until a threshold is reached.
+ */
+struct MaxValue : public ThresholdAccumulator
+{
+    MaxValue(uint32_t threshold=0): ThresholdAccumulator(threshold) {}
+
+    void add(uint32_t value) override
+    {
+        if (value > this->value) this->value = value;
+    }
 };
 
 /**
@@ -80,7 +144,9 @@ struct MeasurementAccumulator
     RunningAverage temperature, humidity, luminosity, pressure;
     RunningAverage co2, gasRaw, vocIndex, noxIndex;
 
-    bool motion = false, sound = false, obstacle = false, vibration = false, doorOpen = false;
+    EventCounter motion, obstacle, vibration, doorOpen;
+    
+    MaxValue sound;
 
     void add(const Measurement& m)
     {
@@ -97,11 +163,15 @@ struct MeasurementAccumulator
         vocIndex.add(m.vocIndex);
         noxIndex.add(m.noxIndex);
 
-        motion    |= m.motion;
-        sound     |= m.sound;
-        obstacle  |= m.obstacle;
-        vibration |= m.vibration;
-        doorOpen  |= m.doorOpen;
+        if(m.motion)     motion.add(m.motionCount);
+        if(m.sound)      sound.add(m.soundDurationMs);
+        if(m.obstacle)   obstacle.add(m.obstacleCount);
+        if(m.vibration)  vibration.add(m.vibrationCount);
+        if(m.doorOpen)   doorOpen.add(m.doorOpenCount);
+
+        #if DEBUG_ENABLE
+        printDebugInfo();
+        #endif
     }
 
     bool empty() const
@@ -110,7 +180,7 @@ struct MeasurementAccumulator
                luminosity.count  == 0 && pressure.count == 0 &&
                co2.count == 0 && gasRaw.count == 0 &&
                vocIndex.count == 0 && noxIndex.count == 0 &&
-               !motion && !sound && !obstacle && !vibration && !doorOpen;
+               !motion.get() && !sound.get() && !obstacle.get() && !vibration.get() && !doorOpen.get();
     }
 
     Measurement average() const
@@ -126,15 +196,22 @@ struct MeasurementAccumulator
         m.gasRaw      = gasRaw.count   ? (uint16_t)lroundf(gasRaw.get())   : 0;
         m.vocIndex    = vocIndex.count ? (uint16_t)lroundf(vocIndex.get()) : 0;
         m.noxIndex    = noxIndex.count ? (uint16_t)lroundf(noxIndex.get()) : 0;
-        m.motion      = motion;
-        m.sound       = sound;
-        m.obstacle    = obstacle;
-        m.vibration   = vibration;
-        m.doorOpen    = doorOpen;
+        m.motion      = motion.get();
+        m.sound       = sound.get();
+        m.obstacle    = obstacle.get();
+        m.vibration   = vibration.get();
+        m.doorOpen    = doorOpen.get();
         return m;
     }
 
-    void reset() { *this = MeasurementAccumulator(); }
+    void reset()
+    {
+        lastTimestamp = 0;
+        lastAcquiredMs = 0;
+        temperature.reset(); humidity.reset(); luminosity.reset(); pressure.reset();
+        co2.reset(); gasRaw.reset(); vocIndex.reset(); noxIndex.reset();
+        motion.reset(); sound.reset(); obstacle.reset(); vibration.reset(); doorOpen.reset();
+    }
 
     #if DEBUG_ENABLE
     void printDebugInfo() const
@@ -147,11 +224,11 @@ struct MeasurementAccumulator
         DEBUG_PRINT("Gas Raw: ");      DEBUG_PRINT("Count: "); DEBUG_PRINT(gasRaw.getCount());       DEBUG_PRINT(" Sum: "); DEBUG_PRINT(gasRaw.getSum());      DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(gasRaw.get());
         DEBUG_PRINT("VOC Index: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(vocIndex.getCount());     DEBUG_PRINT(" Sum: "); DEBUG_PRINT(vocIndex.getSum());    DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(vocIndex.get());
         DEBUG_PRINT("NOx Index: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(noxIndex.getCount());     DEBUG_PRINT(" Sum: "); DEBUG_PRINT(noxIndex.getSum());    DEBUG_PRINT(" Mean: "); DEBUG_PRINTLN(noxIndex.get());
-        DEBUG_PRINT("Motion: ");       DEBUG_PRINTLN(motion);
-        DEBUG_PRINT("Sound: ");        DEBUG_PRINTLN(sound);
-        DEBUG_PRINT("Obstacle: ");     DEBUG_PRINTLN(obstacle);
-        DEBUG_PRINT("Vibration: ");    DEBUG_PRINTLN(vibration);
-        DEBUG_PRINT("Door Open: ");    DEBUG_PRINTLN(doorOpen);
+        DEBUG_PRINT("Motion: ");       DEBUG_PRINT("Count: "); DEBUG_PRINT(motion.getValue());       DEBUG_PRINT(" value: "); DEBUG_PRINTLN(motion.get());
+        DEBUG_PRINT("Sound: ");        DEBUG_PRINT("Maxi: ");  DEBUG_PRINT(sound.getValue());        DEBUG_PRINT(" value: "); DEBUG_PRINTLN(sound.get());
+        DEBUG_PRINT("Obstacle: ");     DEBUG_PRINT("Count: "); DEBUG_PRINT(obstacle.getValue());     DEBUG_PRINT(" value: "); DEBUG_PRINTLN(obstacle.get());
+        DEBUG_PRINT("Vibration: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(vibration.getValue());    DEBUG_PRINT(" value: "); DEBUG_PRINTLN(vibration.get());
+        DEBUG_PRINT("Door Open: ");    DEBUG_PRINT("Count: "); DEBUG_PRINT(doorOpen.getValue());     DEBUG_PRINT(" value: "); DEBUG_PRINTLN(doorOpen.get());
     }
     #endif // DEBUG_ENABLE
 };
@@ -197,4 +274,9 @@ inline void clearMeasurement(Measurement& measurement)
     measurement.obstacle    = false;
     measurement.vibration   = false;
     measurement.doorOpen    = false;
+    measurement.motionCount    = 0;
+    measurement.soundDurationMs = 0;
+    measurement.obstacleCount  = 0;
+    measurement.vibrationCount = 0;
+    measurement.doorOpenCount  = 0;
 }

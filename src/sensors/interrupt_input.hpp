@@ -8,6 +8,9 @@
 #pragma once
 
 #include <Arduino.h>
+#include <esp_timer.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/portmacro.h>
 
 
 // ============================================================
@@ -27,8 +30,13 @@ class InterruptInput
         int pin;          // GPIO pin connected to the digital output
         int activeLevel;  // Output level signalling an event (HIGH or LOW)
         bool useLevel;    // Whether a pin still at its active level counts as an event
+        uint32_t debounceMs; // Debounce time in milliseconds to ignore subsequent events
 
         volatile bool eventDetected = false;  // Set by the interrupt, cleared by consumeEvent()
+        volatile uint32_t eventCountSinceLastRead;  // Number of events since the last read
+        volatile uint64_t lastAcceptedUs = 0;       // Timestamp of the last accepted event for debounce purposes
+        volatile bool hasAcceptedEvent = false;     // Whether an event has been accepted after debounce
+        portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED; // Mutex for protecting access to eventDetected and eventCountSinceLastRead
 
         static void IRAM_ATTR handleInterrupt(void* arg);
 
@@ -40,7 +48,7 @@ class InterruptInput
          * @param activeLevel Output level signalling an event (HIGH or LOW).
          * @param useLevel    Also report an event while the pin stays at its active level.
          */
-        InterruptInput(int pin, int activeLevel, bool useLevel);
+        InterruptInput(int pin, int activeLevel, bool useLevel, uint32_t debounceMs = 0);
 
         /**
          * @brief Configure the GPIO and attach the interrupt on the active edge.
@@ -49,11 +57,12 @@ class InterruptInput
         bool begin();
 
         /**
-         * @brief Report and clear the event state.
+         * @brief Atomically consume the event state and counter.
+         * @param count Receives the number of events since the previous read.
          * @return true if an event occurred since the previous call, or if the
          *         output is still at its active level (when useLevel is set).
          */
-        bool consumeEvent();
+        bool consumeEvent(uint32_t& count);
 };
 
 
@@ -61,10 +70,12 @@ class InterruptInput
 // Implementations of InterruptInput methods
 // ============================================================
 
-inline InterruptInput::InterruptInput(int pin, int activeLevel, bool useLevel)
+inline InterruptInput::InterruptInput(int pin, int activeLevel, bool useLevel, uint32_t debounceMs)
     : pin(pin),
       activeLevel(activeLevel),
-      useLevel(useLevel)
+      useLevel(useLevel),
+      debounceMs(debounceMs),
+      eventCountSinceLastRead(0)
 {
 }
 
@@ -92,14 +103,32 @@ inline bool InterruptInput::begin()
 
 inline void IRAM_ATTR InterruptInput::handleInterrupt(void* arg)
 {
-    static_cast<InterruptInput*>(arg)->eventDetected = true;
+    InterruptInput* self = static_cast<InterruptInput*>(arg);
+    portENTER_CRITICAL_ISR(&self->mux);                         // Enter critical section to safely update event state and counter
+    if (self->debounceMs != 0)
+    {
+        uint64_t now = static_cast<uint64_t>(esp_timer_get_time());     // Get the current time in an interrupt-safe manner (microseconds)
+        if (self->hasAcceptedEvent && now - self->lastAcceptedUs < static_cast<uint64_t>(self->debounceMs) * 1000U)
+        {
+            portEXIT_CRITICAL_ISR(&self->mux);
+            return;
+        }
+        self->lastAcceptedUs = now;
+        self->hasAcceptedEvent = true;
+    }
+    self->eventDetected = true;
+    self->eventCountSinceLastRead++;
+    portEXIT_CRITICAL_ISR(&self->mux);                          // Exit critical section
 }
 
-inline bool InterruptInput::consumeEvent()
+inline bool InterruptInput::consumeEvent(uint32_t& count)
 {
-    bool active = eventDetected || (useLevel && digitalRead(pin) == activeLevel);
-
+    portENTER_CRITICAL(&mux);                                   // Enter critical section to safely read and reset event state and counter        
+    bool detected = eventDetected;
+    count = eventCountSinceLastRead;
     eventDetected = false;
+    eventCountSinceLastRead = 0;
+    portEXIT_CRITICAL(&mux);                                    // Exit critical section
 
-    return active;
+    return detected || (useLevel && digitalRead(pin) == activeLevel);
 }

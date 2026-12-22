@@ -51,7 +51,7 @@ class SW420Sensor : public InterruptSensor
 // ─────────────────────────────────────────────────────────────────────────────
 
 inline SW420Sensor::SW420Sensor(int pin)
-    : InterruptSensor("SW-420", SW420_BIT, pin, HIGH, false) // Output goes HIGH when a vibration is detected
+    : InterruptSensor("SW-420", SW420_BIT, pin, HIGH, false, 50) // Output goes HIGH when a vibration is detected
 {
 }
 
@@ -62,8 +62,7 @@ inline SW420Sensor::SW420Sensor(int pin)
 
 inline bool SW420Sensor::read(Measurement& m)
 {
-    // Copy the vibration event into the Measurement structure
-    m.vibration = consumeEvent();
+    m.vibration = consumeEvent(m.vibrationCount);
 
     return true;
 }

@@ -80,9 +80,7 @@ namespace station_cst
     constexpr unsigned long TASK_60000_MS = 60000;
 
     // LoRaWAN
-    constexpr unsigned long SENSOR_WARMUP_S                = 1800;
-    constexpr unsigned long LORAWAN_AUTO_UPLINK_INTERVAL_S = 600;
-    constexpr unsigned long LORAWAN_FIRST_UPLINK_UPTIME_S  = SENSOR_WARMUP_S + LORAWAN_AUTO_UPLINK_INTERVAL_S;
+    constexpr unsigned long SENSOR_WARMUP_S = 1800;
 }
 
 // ============================================================
@@ -122,6 +120,7 @@ class Station
         void initCommunication();
         void initSensors();
         void initWatchdog();
+        void initAccumulator();
 
         // ---- Callbacks (station_callbacks.cpp) ----
         void setAlarmManagerCallbacks();
@@ -143,6 +142,7 @@ class Station
         void handleMeasurements();
         void handleAccumulator();
         void handleBluetooth();
+        void handleBluetoothEvents();
 
         // ---- Debug (station_debug.cpp) ----
         #if DEBUG_ENABLE
@@ -170,6 +170,7 @@ class Station
 
         // ---- Communication ----
         BluetoothCommunication bluetooth;
+        std::vector<BluetoothCharacteristicConfig> bluetoothCharacteristics;
         WiFiCommunication      wifi;
         LoRaWANCommunication   lorawan;
 
@@ -210,6 +211,9 @@ class Station
         Periodic task60000Ms {station_cst::TASK_60000_MS, 0};
 
         unsigned long rebootAtMs = 0;   // millis() at which to restart, 0 when no restart is pending
+
+        uint32_t bluetoothLastDroppedMs = 0;
+        bool bluetoothDroppedEventsActive = false;
 
         // ---- Button state ----
         unsigned long buttonPressStartMs    = 0;
