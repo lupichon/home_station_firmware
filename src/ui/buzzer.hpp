@@ -28,7 +28,8 @@ class Buzzer
     public:
         enum class Sound
         {
-            ALARM
+            ALARM,
+            DOOR_ALERT
         };
 
         /**
@@ -67,6 +68,11 @@ class Buzzer
          */
         bool isActive() const;
 
+        /**
+         * @brief Check whether the specified sound is currently playing.
+         */
+        bool isPlaying(Sound sound) const;
+
     // ── Private members ───────────────────────────────────────────────────
     private:
         uint8_t pin;              // GPIO pin connected to the buzzer
@@ -74,6 +80,7 @@ class Buzzer
         uint8_t toneChannel;      // PWM channel for PASSIVE buzzer (ignored for ACTIVE buzzers)
 
         bool running = false;           // Whether the buzzer is currently active
+        Sound currentSound = Sound::ALARM;
         unsigned long stepStartMs = 0;  // Timestamp when the current step started
         uint32_t completedCycles = 0;   // Number of completed playback cycles
         uint8_t stepIndex = 0;          // Index of the current step within the sequence
@@ -166,6 +173,7 @@ inline void Buzzer::start(Sound sound)
 {
     setPin(0);
     profile = profileFor(sound);
+    currentSound = sound;
     running = true;
     completedCycles = 0;
     stepIndex = 0;
@@ -284,11 +292,16 @@ inline Buzzer::SoundProfile Buzzer::profileFor(Sound sound) const
     true : whether the sequence repeats
     */
 
+    static constexpr SoundStep doorAlertSteps[] = { // Continuous sound at 1200 Hz
+        {{0, 0, 0}, {2000, 0, 2000}}
+    };
 
     switch (sound)
     {
         case Sound::ALARM:
             return {alarmSteps, 2, 4, true};
+        case Sound::DOOR_ALERT:
+            return {doorAlertSteps, 1, 0, false};
         default:
             return {alarmSteps, 2, 4, true};
     }
@@ -301,4 +314,9 @@ inline Buzzer::SoundProfile Buzzer::profileFor(Sound sound) const
 inline bool Buzzer::isActive() const
 {
     return running;
+}
+
+inline bool Buzzer::isPlaying(Sound sound) const
+{
+    return running && currentSound == sound;
 }
