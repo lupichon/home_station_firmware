@@ -168,6 +168,10 @@ struct MeasurementAccumulator
         if(m.obstacle)   obstacle.add(m.obstacleCount);
         if(m.vibration)  vibration.add(m.vibrationCount);
         if(m.doorOpen)   doorOpen.add(m.doorOpenCount);
+
+        #if DEBUG_ENABLE
+        printDebugInfo();
+        #endif
     }
 
     bool empty() const

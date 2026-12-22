@@ -209,10 +209,6 @@ void Station::handleMeasurements()
 void Station::handleAccumulator()
 {
     accumulator.add(measurement);
-
-    #if DEBUG_ENABLE
-    accumulator.printDebugInfo();
-    #endif
 }
 
 // Handle the Bluetooth communication loop, including sending data to connected clients
