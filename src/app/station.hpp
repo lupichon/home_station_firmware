@@ -165,6 +165,7 @@ class Station
         RgbLED           rgbLed;
         StatusLED        statusLED;
         Button           button;
+        BuzzerDriver     buzzerDriver;
         Buzzer           buzzer;
         AlarmManager     alarmManager;
 

@@ -8,15 +8,7 @@
 #pragma once
 
 #include <Arduino.h>
-
-/**
- * @brief Type of buzzer wired to the device.
- */
-enum class BuzzerType
-{
-    ACTIVE,   // Buzzer with its own internal oscillator (driven with digitalWrite)
-    PASSIVE   // Buzzer requiring an external tone signal (driven with tone/noTone)
-};
+#include "buzzer_driver.hpp"
 
 // ============================================================
 // Buzzer class definition
@@ -34,11 +26,9 @@ class Buzzer
 
         /**
          * @brief Constructor for Buzzer.
-         * @param pin  GPIO pin connected to the buzzer.
-         * @param type Type of buzzer (ACTIVE or PASSIVE).
-         * @param toneChannel PWM channel to use for the PASSIVE buzzer (ignored for ACTIVE buzzers).
+         * @param driver Hardware driver used to play sounds.
          */
-        Buzzer(uint8_t pin, BuzzerType type, uint8_t toneChannel=0);
+        Buzzer(BuzzerDriver& driver);
 
         /**
          * @brief Configure the GPIO pin and ensure the buzzer is silent.
@@ -75,9 +65,7 @@ class Buzzer
 
     // ── Private members ───────────────────────────────────────────────────
     private:
-        uint8_t pin;              // GPIO pin connected to the buzzer
-        BuzzerType type;          // Type of buzzer (ACTIVE or PASSIVE)
-        uint8_t toneChannel;      // PWM channel for PASSIVE buzzer (ignored for ACTIVE buzzers)
+        BuzzerDriver& driver;
 
         bool running = false;           // Whether the buzzer is currently active
         Sound currentSound = Sound::ALARM;
@@ -118,12 +106,6 @@ class Buzzer
         SoundProfile profile = {};
 
         /**
-         * @brief Drive the buzzer at the requested frequency, or silence it at zero.
-         * @param frequencyHz Frequency for a passive buzzer, or zero for silence.
-         */
-        void setPin(uint32_t frequencyHz);
-
-        /**
          * @brief Compute a step value from the number of completed cycles.
          */
         uint32_t currentValue(const Progression& progression) const;
@@ -149,7 +131,7 @@ class Buzzer
 // Constructor
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline Buzzer::Buzzer(uint8_t pin, BuzzerType type, uint8_t toneChannel) : pin(pin), type(type), toneChannel(toneChannel) {}
+inline Buzzer::Buzzer(BuzzerDriver& driver) : driver(driver) {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Initialization
@@ -157,12 +139,7 @@ inline Buzzer::Buzzer(uint8_t pin, BuzzerType type, uint8_t toneChannel) : pin(p
 
 inline void Buzzer::begin()
 {
-    pinMode(pin, OUTPUT);
-    setPin(0);
-    if (type == BuzzerType::PASSIVE)
-    {
-        setToneChannel(toneChannel);
-    }
+    driver.begin();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -171,7 +148,7 @@ inline void Buzzer::begin()
 
 inline void Buzzer::start(Sound sound)
 {
-    setPin(0);
+    driver.setFrequency(0);
     profile = profileFor(sound);
     currentSound = sound;
     running = true;
@@ -183,7 +160,7 @@ inline void Buzzer::start(Sound sound)
 inline void Buzzer::stop()
 {
     running = false;
-    setPin(0);
+    driver.setFrequency(0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -210,29 +187,6 @@ inline void Buzzer::update()
         if (completedCycles < UINT32_MAX) ++completedCycles;
     }
     beginStep(now);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Hardware Drive
-// ─────────────────────────────────────────────────────────────────────────────
-
-inline void Buzzer::setPin(uint32_t frequencyHz)
-{
-    if (type == BuzzerType::ACTIVE)
-    {
-        digitalWrite(pin, frequencyHz != 0 ? HIGH : LOW);
-    }
-    else
-    {
-        if (frequencyHz != 0)
-        {
-            tone(pin, frequencyHz);
-        }
-        else
-        {
-            noTone(pin);
-        }
-    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -264,7 +218,7 @@ inline uint32_t Buzzer::currentValue(const Progression& progression) const
 inline void Buzzer::beginStep(unsigned long now)
 {
     stepStartMs = now;
-    setPin(currentValue(profile.steps[stepIndex].frequencyHz));
+    driver.setFrequency(currentValue(profile.steps[stepIndex].frequencyHz));
 }
 
 inline Buzzer::SoundProfile Buzzer::profileFor(Sound sound) const
