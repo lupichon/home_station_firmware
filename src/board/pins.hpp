@@ -63,5 +63,5 @@ constexpr uint8_t SX1276_DIO1_PIN       = PIN_GPIO_16;   // SX1276 (LoRa) DIO1 i
 constexpr uint8_t STATUS_LED_RED_PIN    = PIN_GPIO_25;   // Status RGB LED - red channel
 constexpr uint8_t STATUS_LED_GREEN_PIN  = PIN_GPIO_26;   // Status RGB LED - green channel
 constexpr uint8_t STATUS_LED_BLUE_PIN   = PIN_GPIO_27;   // Status RGB LED - blue channel
-constexpr uint8_t SCREEN_BUTTON_PIN     = PIN_GPIO_32;   // Push button for screen navigation
+constexpr uint8_t BUTTON_PIN            = PIN_GPIO_32;   // Push button
 constexpr uint8_t BUZZER_PIN            = PIN_GPIO_13;   // Buzzer (alarm)

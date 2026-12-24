@@ -40,7 +40,7 @@
 #include "ui/led/led.hpp"
 #include "ui/led/rgb_led.hpp"
 #include "ui/led/status_led.hpp"
-#include "ui/button.hpp"
+#include "ui/button/button.hpp"
 #include "ui/buzzer.hpp"
 
 // ==================== board ===================
@@ -164,6 +164,7 @@ class Station
         LED              ledBlue;
         RgbLED           rgbLed;
         StatusLED        statusLED;
+        ButtonDriver     buttonDriver;
         Button           button;
         Buzzer           buzzer;
         AlarmManager     alarmManager;

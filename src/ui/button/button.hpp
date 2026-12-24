@@ -8,6 +8,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include "button_driver.hpp"
 
 
 // ============================================================
@@ -18,7 +19,7 @@ class Button
 {
     // ── Private members ───────────────────────────────────────────────────
     private:
-        uint8_t pin;              // GPIO pin connected to the button
+        ButtonDriver& driver;
 
         bool currentState;        // Debounced current state of the button (HIGH/LOW)
         bool lastState;           // Last raw reading of the button pin
@@ -32,9 +33,9 @@ class Button
     public:
         /**
          * @brief Constructor for Button.
-         * @param pin GPIO pin connected to the button.
+         * @param driver Hardware driver used to read the button.
          */
-        Button(uint8_t pin);
+        Button(ButtonDriver& driver);
 
         /**
          * @brief Configure the GPIO pin and reset the internal state.
@@ -69,8 +70,8 @@ class Button
 // Constructor
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline Button::Button(uint8_t pin)
-    : pin(pin),
+inline Button::Button(ButtonDriver& driver)
+    : driver(driver),
       currentState(HIGH),
       lastState(HIGH),
       pressed(false),
@@ -85,8 +86,7 @@ inline Button::Button(uint8_t pin)
 
 inline void Button::begin()
 {
-    // Configure the pin with internal pull-up
-    pinMode(pin, INPUT_PULLUP);
+    driver.begin();
 
     currentState = HIGH;
     lastState = HIGH;
@@ -99,7 +99,7 @@ inline void Button::begin()
 
 inline void Button::update()
 {
-    bool reading = digitalRead(pin);
+    bool reading = driver.read();
 
     if (reading != lastState)   // Raw state changed, restart the debounce timer
     {
