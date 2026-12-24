@@ -113,7 +113,7 @@ class Station
 
         // ---- Initialization (station_init.cpp) ----
         void initSerial();
-        void initInterface();
+        void initUI();
         void initConfig();
         void initClock();
         void initAlarmManager();
@@ -137,7 +137,8 @@ class Station
         void handleSensorsUpdate();
         void handleWifi();
         void handleLoRaWAN();
-        void handleLED();
+        void handleStatusLED();
+        void handleOnboardLED();
         void handleButton();
         void handleMeasurements();
         void handleAccumulator();
@@ -159,6 +160,7 @@ class Station
         SSD1306          ssd1306;
         Layout128x64     screenLayout;
         ScreenController screen;
+        LED              onboardLED;
         LED              ledRed;
         LED              ledGreen;
         LED              ledBlue;

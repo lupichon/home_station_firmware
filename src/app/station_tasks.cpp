@@ -88,7 +88,7 @@ void Station::handleLoRaWAN()
 }
 
 // Handle the status LED update based on the current system status and indicators
-void Station::handleLED()
+void Station::handleStatusLED()
 {
     statusLED.update();
 
@@ -119,6 +119,11 @@ void Station::handleLED()
     statusLED.setIndicator(StatusLED::Indicator::BUTTON_HELD, button.isHeld());
     statusLED.setIndicator(StatusLED::Indicator::TIME_SYNCED, systemClock.isSynchronized() && systemClock.isSynchronizedSince() <= 30);
     statusLED.setIndicator(StatusLED::Indicator::LORAWAN_TX, lorawan.getLastLoRaTwMs() > 0 && (millis() - lorawan.getLastLoRaTwMs() < 30000));
+}
+
+void Station::handleOnboardLED()
+{
+    onboardLED.toggle();
 }
 
 // Handle the button press and hold events, including reboot on long press

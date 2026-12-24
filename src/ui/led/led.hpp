@@ -32,6 +32,9 @@ class LED
         /** @brief Turn the LED off. */
         void off();
 
+        /** @brief Toggle between off and full intensity. */
+        void toggle();
+
         /** @brief Last intensity written to the LED. */
         uint8_t getIntensity() const;
 
@@ -91,4 +94,16 @@ inline void LED::off()
 inline void LED::on()
 {
     setIntensity(255);
+}
+
+inline void LED::toggle()
+{
+    if (current == 0)
+    {
+        on();
+    }
+    else
+    {
+        off();
+    }
 }

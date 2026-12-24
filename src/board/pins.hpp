@@ -16,7 +16,7 @@
 
 // Raw ESP32 GPIO pin numbers. "// Used" marks pins currently assigned
 // to a sensor/peripheral/bus below; unmarked pins are available/unused.
-constexpr uint8_t PIN_GPIO_2  = 2;
+constexpr uint8_t PIN_GPIO_2  = 2;  // Used
 constexpr uint8_t PIN_GPIO_4  = 4;  // Used
 constexpr uint8_t PIN_GPIO_5  = 5;  // Used
 constexpr uint8_t PIN_GPIO_12 = 12;
@@ -65,3 +65,4 @@ constexpr uint8_t STATUS_LED_GREEN_PIN  = PIN_GPIO_26;   // Status RGB LED - gre
 constexpr uint8_t STATUS_LED_BLUE_PIN   = PIN_GPIO_27;   // Status RGB LED - blue channel
 constexpr uint8_t SCREEN_BUTTON_PIN     = PIN_GPIO_32;   // Push button for screen navigation
 constexpr uint8_t BUZZER_PIN            = PIN_GPIO_13;   // Buzzer (alarm)
+constexpr uint8_t ONBOARD_LED_PIN       = PIN_GPIO_2;    // On-board LED

@@ -19,6 +19,7 @@ Station::Station()
       ledGreen(STATUS_LED_GREEN_PIN, 1),
       ledBlue(STATUS_LED_BLUE_PIN, 2),
       rgbLed(ledRed, ledGreen, ledBlue),
+      onboardLED(ONBOARD_LED_PIN, 3),
       statusLED(rgbLed),
       button(SCREEN_BUTTON_PIN),
       buzzer(BUZZER_PIN, BuzzerType::PASSIVE, 4),
@@ -54,7 +55,7 @@ Station::Station()
 void Station::setup()
 {
     initWatchdog();
-    initInterface();
+    initUI();
     #if DEBUG_ENABLE
     initSerial();
     #endif
@@ -97,7 +98,7 @@ void Station::loop()
         handleScreen();
         handleBuzzer();
         handleButton();
-        handleLED();
+        handleStatusLED();
     }
 
     // Task executed every 1000 ms
@@ -108,6 +109,7 @@ void Station::loop()
             handleMeasurements();
         }
         handleBluetooth();
+        handleOnboardLED();
     }
 
     // Task executed every 60000 ms

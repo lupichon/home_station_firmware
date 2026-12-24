@@ -20,16 +20,17 @@ void Station::initSerial()
     while (!Serial) { delay(10); } // Wait for Serial to be ready
 }
 
-// Initialize interface components: status LED, screen, button, and buzzer
-void Station::initInterface()
+// Initialize ui components: status LED, onboard LED, screen, button, and buzzer
+void Station::initUI()
 {
     statusLED.begin();
-    statusLED.setState(StatusLED::State::STARTING);
-    statusLED.update();
-
+    onboardLED.begin();
     screen.begin();
     button.begin();
     buzzer.begin();
+
+    statusLED.setState(StatusLED::State::STARTING);
+    statusLED.update();
 }
 
 // Load the device configuration from storage (defaults for missing entries)
