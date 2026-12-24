@@ -6,6 +6,7 @@ src/core/firmware_version.hpp).
 
 import os
 import re
+import shutil
 
 Import("env")
 
@@ -29,13 +30,11 @@ def copy_firmware(source, target, env):
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     dest_path = os.path.join(OUTPUT_DIR, f"firmware_v{version}.bin")
+    firmware_path = env.subst("$BUILD_DIR/firmware.bin")
 
-    env.Execute(
-        env.VerboseAction(
-            f"cp $BUILD_DIR/firmware.bin {dest_path}",
-            f"Copying firmware.bin -> {dest_path}"
-        )
-    )
+    print(f"Copying {firmware_path} -> {dest_path}")
+    shutil.copy2(firmware_path, dest_path)
 
 
-env.AddPostAction("$BUILD_DIR/firmware.bin", copy_firmware)
+env.AddPostAction("buildprog", copy_firmware)
+env.AlwaysBuild("buildprog")
