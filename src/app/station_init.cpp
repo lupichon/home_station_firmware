@@ -16,7 +16,7 @@ using namespace station_cst;
 // Initialize Serial communication
 void Station::initSerial()
 {
-    Serial.begin(115200);
+    DEBUG_BEGIN(115200);
     while (!Serial) { delay(10); } // Wait for Serial to be ready
 }
 

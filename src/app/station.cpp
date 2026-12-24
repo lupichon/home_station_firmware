@@ -55,7 +55,9 @@ void Station::setup()
 {
     initWatchdog();
     initInterface();
+    #if DEBUG_ENABLE
     initSerial();
+    #endif
     initConfig();
     initClock();
     initAlarmManager();
