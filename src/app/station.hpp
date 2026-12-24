@@ -41,7 +41,7 @@
 #include "ui/led/rgb_led.hpp"
 #include "ui/led/status_led.hpp"
 #include "ui/button.hpp"
-#include "ui/buzzer.hpp"
+#include "ui/buzzer/buzzer.hpp"
 
 // ==================== board ===================
 #include "board/pins.hpp"
