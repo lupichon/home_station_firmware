@@ -10,6 +10,7 @@
 #include <Arduino.h>
 #include <WebServer.h>
 #include <Update.h>
+#include <esp_task_wdt.h>
 #include <functional>
 
 #include "./pages/wifi_update_page.hpp"
@@ -74,28 +75,33 @@ inline void UpdateApi::handleUpload(WebServer& server)
 
     if (upload.status == UPLOAD_FILE_START)
     {
-        Serial.printf("OTA: %s\n", upload.filename.c_str());
+        esp_task_wdt_reset();
+        //Serial.printf("OTA: %s\n", upload.filename.c_str());
         if (!Update.begin(UPDATE_SIZE_UNKNOWN))
         {
-            Serial.println("OTA: begin failed");
+            //Serial.println("OTA: begin failed");
         }
     }
     else if (upload.status == UPLOAD_FILE_WRITE)
     {
         if (Update.write(upload.buf, upload.currentSize) != upload.currentSize)
         {
-            Serial.println("OTA: write failed");
+            //Serial.println("OTA: write failed");
+        }
+        else if (upload.currentSize > 0)
+        {
+            esp_task_wdt_reset();
         }
     }
     else if (upload.status == UPLOAD_FILE_END)
     {
         if (Update.end(true))
         {
-            Serial.printf("OTA: success (%u bytes)\n", upload.totalSize);
+            //Serial.printf("OTA: success (%u bytes)\n", upload.totalSize);
         }
         else
         {
-            Serial.println("OTA: end failed");
+            //Serial.println("OTA: end failed");
         }
     }
 }
