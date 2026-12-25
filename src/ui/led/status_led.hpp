@@ -49,7 +49,9 @@ class StatusLED
             WARNING_SENSOR,         //A sensor-related warning is active.
             WARNING_COMMUNICATION,  //A communication-related warning is active.
             ERROR,                  //A critical error is active.
-            UPDATE                  //A firmware update is in progress.
+            UPDATE,                 //A firmware update is in progress.
+            UPDATE_SUCCESS,         //An update success indication is active.
+            UPDATE_FAILED           //An update failure indication is active.
         };
 
         /**
@@ -369,6 +371,12 @@ inline StatusLED::BlinkProfile StatusLED::profileFor(State s)
 
         case State::UPDATE:
             return {LEDColor::PURE_WHITE, Delay::MS_300, Delay::MS_300, true};
+
+        case State::UPDATE_SUCCESS:
+            return {LEDColor::GREEN, Delay::MS_0, Delay::MS_0, false};
+
+        case State::UPDATE_FAILED:
+            return {LEDColor::RED, Delay::MS_100, Delay::MS_100, true};
 
         default:
             return {LEDColor::OFF, Delay::MS_0, Delay::MS_0, false};

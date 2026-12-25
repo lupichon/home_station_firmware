@@ -57,7 +57,15 @@ void Station::handleBuzzer()
             buzzer.start(Buzzer::Sound::DOOR_ALERT);
         }
     }
-    else if (buzzer.isActive())
+    else if (updateResultSoundPending)                   // Priority 3: Update success sound
+    {
+        if (!buzzer.isPlaying(Buzzer::Sound::UPDATE_SUCCESS))
+        {
+            buzzer.start(Buzzer::Sound::UPDATE_SUCCESS);
+        }
+        updateResultSoundPending = false;
+    }
+    else if (buzzer.isActive() && !buzzer.isPlaying(Buzzer::Sound::UPDATE_SUCCESS))
     {
         buzzer.stop();
     }
@@ -92,13 +100,47 @@ void Station::handleLED()
 {
     statusLED.update();
 
+    constexpr unsigned long UPDATE_RESULT_DISPLAY_MS = 30000;
+    
+    bool updating = updateApi.isUpdating();
+    bool showUpdateResult = updateResultLedActive && millis() - updateResultAtMs < UPDATE_RESULT_DISPLAY_MS;
     status.lorawanOK = !isCommEnabled(deviceConfig.enabledCommsMask, LORAWAN_BIT) || (lorawan.isInitialized() && lorawan.isJoined());
     status.wifiOK = !isCommEnabled(deviceConfig.enabledCommsMask, WIFI_BIT) || wifi.isInitialized();
 
-    if (updateApi.isUpdating())
+    if (updating)
     {
         statusLED.setState(StatusLED::State::UPDATE);
+    }
+    else if (showUpdateResult)
+    {
+        if(updateResultSuccess)
+        {
+            statusLED.setState(StatusLED::State::UPDATE_SUCCESS);
+        }
+        else
+        {
+            statusLED.setState(StatusLED::State::UPDATE_FAILED);
+        }
+    }
+    else if (!status.sensorOK && !status.lorawanOK)
+    {
+        statusLED.setState(StatusLED::State::ERROR);
+    }
+    else if (!status.sensorOK)
+    {
+        statusLED.setState(StatusLED::State::WARNING_SENSOR);
+    }
+    else if (!status.bluetoothOK || !status.lorawanOK || !status.wifiOK)
+    {
+        statusLED.setState(StatusLED::State::WARNING_COMMUNICATION);
+    }
+    else
+    {
+        statusLED.setState(StatusLED::State::OK);
+    }
 
+    if (updating || showUpdateResult)
+    {
         statusLED.setIndicator(StatusLED::Indicator::BLUETOOTH_CONNECTED, false);
         statusLED.setIndicator(StatusLED::Indicator::WIFI_CONNECTED, false);
         statusLED.setIndicator(StatusLED::Indicator::ALARM_TRIGGERED, false);
@@ -109,23 +151,6 @@ void Station::handleLED()
     }
     else
     {
-        if (!status.sensorOK && !status.lorawanOK)
-        {
-            statusLED.setState(StatusLED::State::ERROR);
-        }
-        else if (!status.sensorOK)
-        {
-            statusLED.setState(StatusLED::State::WARNING_SENSOR);
-        }
-        else if (!status.bluetoothOK || !status.lorawanOK || !status.wifiOK)
-        {
-            statusLED.setState(StatusLED::State::WARNING_COMMUNICATION);
-        }
-        else
-        {
-            statusLED.setState(StatusLED::State::OK);
-        }
-
         statusLED.setIndicator(StatusLED::Indicator::BLUETOOTH_CONNECTED, bluetooth.hasConnectedClient());
         statusLED.setIndicator(StatusLED::Indicator::WIFI_CONNECTED, wifi.hasConnectedClient());
         statusLED.setIndicator(StatusLED::Indicator::ALARM_TRIGGERED, alarmManager.isRinging());

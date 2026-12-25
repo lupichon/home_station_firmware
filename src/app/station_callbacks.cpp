@@ -47,18 +47,39 @@ void Station::setWifiCallbacks()
     updateApi.setOnStart([this](bool success, const String& filename)
     {
         handleWatchdog();
+        updateResultLedActive = false;
+        if (!success)
+        {
+            updateResultSuccess = false;
+            updateResultAtMs = millis();
+            updateResultLedActive = true;
+        }
 
         DEBUG_PRINTLN("Update started: success=" + String(success) + ", filename=" + filename);
     });
     updateApi.setOnProgress([this](bool success, size_t bytesWritten)
     {
         handleWatchdog();
+        if (!success)
+        {
+            updateResultSuccess = false;
+            updateResultAtMs = millis();
+
+            updateResultLedActive = true;
+        }
 
         DEBUG_PRINTLN("Update progress: success=" + String(success) + ", bytesWritten=" + String(bytesWritten));
     });
     updateApi.setOnEnd([this](bool success)
     {
         handleWatchdog();
+        if (!success)
+        {
+            updateResultSuccess = false;
+            updateResultAtMs = millis();
+
+            updateResultLedActive = true;
+        }
 
         DEBUG_PRINTLN("Update ended: success=" + String(success));
     });
@@ -66,16 +87,26 @@ void Station::setWifiCallbacks()
     { 
         handleWatchdog();
 
-        DEBUG_PRINTLN("Update finished: success=" + String(success));
+        updateResultSuccess = success;
+        updateResultAtMs = millis();
+
+        updateResultLedActive = true;
 
         if(success)
         {
+            updateResultSoundPending = true;
             scheduleReboot(500); 
         }
+        DEBUG_PRINTLN("Update finished: success=" + String(success));
     });
     updateApi.setOnUploadAborted([this]()
     {
         handleWatchdog();
+
+        updateResultSuccess = false;
+        updateResultAtMs = millis();
+
+        updateResultLedActive = true;
 
         DEBUG_PRINTLN("Update aborted.");
     });

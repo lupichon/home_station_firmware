@@ -29,7 +29,8 @@ class Buzzer
         enum class Sound
         {
             ALARM,
-            DOOR_ALERT
+            DOOR_ALERT,
+            UPDATE_SUCCESS
         };
 
         /**
@@ -292,8 +293,11 @@ inline Buzzer::SoundProfile Buzzer::profileFor(Sound sound) const
     true : whether the sequence repeats
     */
 
-    static constexpr SoundStep doorAlertSteps[] = { // Continuous sound at 1200 Hz
+    static constexpr SoundStep doorAlertSteps[] = { // Continuous sound at 2000 Hz
         {{0, 0, 0}, {2000, 0, 2000}}
+    };
+    static constexpr SoundStep updateSuccessSteps[] = { // 200 ms success tone at 1200 Hz
+        {{200, 0, 200}, {1200, 0, 1200}}
     };
 
     switch (sound)
@@ -302,6 +306,8 @@ inline Buzzer::SoundProfile Buzzer::profileFor(Sound sound) const
             return {alarmSteps, 2, 4, true};
         case Sound::DOOR_ALERT:
             return {doorAlertSteps, 1, 0, false};
+        case Sound::UPDATE_SUCCESS:
+            return {updateSuccessSteps, 1, 0, false};
         default:
             return {alarmSteps, 2, 4, true};
     }

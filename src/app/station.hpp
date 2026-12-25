@@ -197,6 +197,9 @@ class Station
         ConfigManager          configManager;
         ConfigApi              configApi;
         UpdateApi              updateApi;
+        unsigned long          updateResultAtMs = 0;
+        bool                   updateResultSuccess = false;
+        bool                   updateResultLedActive = false;
 
         uint8_t buffer[BUFFER_SIZE] = {};
         size_t  dataSize = 0;
@@ -223,6 +226,7 @@ class Station
         // ---- Buzzer state ----
         bool buzzerDoorAlertMuted = false;  // Indicates if the buzzer for door alerts is muted
         bool buzzerAlarmAlertMuted = false; // Indicates if the buzzer for alarm alerts is muted
+        bool updateResultSoundPending = false;
 
         // ---- Sensor warm-up state ----
         bool warmedUp = false;
