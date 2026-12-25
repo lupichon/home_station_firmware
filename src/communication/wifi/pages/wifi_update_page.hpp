@@ -345,7 +345,26 @@ static const char WIFI_UPDATE_PAGE[] PROGMEM = R"rawhtml(
     // Upload
     // ========================================================
 
-    function upload() {
+    function sendUpdateRequest(url, body = null, raw = false) {
+        return new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            xhr.open('POST', url);
+            xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    resolve(xhr.responseText);
+                } else {
+                    reject(new Error(xhr.responseText || 'HTTP ' + xhr.status));
+                }
+            };
+            xhr.onerror = () => reject(new Error('Network error'));
+            if (raw) {
+                xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+            }
+            xhr.send(body);
+        });
+    }
+
+    async function upload() {
         if (!selectedFile) return;
 
         uploadButton.disabled = true;
@@ -355,40 +374,36 @@ static const char WIFI_UPDATE_PAGE[] PROGMEM = R"rawhtml(
         progressFill.style.width = '0%';
         progressLabel.textContent = '0%';
 
-        const formData = new FormData();
-        formData.append('firmware', selectedFile);
+        const chunkSize = 8192;
 
-        const xhr = new XMLHttpRequest();
+        try {
+            const query = new URLSearchParams({
+                size: String(selectedFile.size),
+                filename: selectedFile.name
+            });
+            await sendUpdateRequest('/update/start?' + query.toString());
 
-        xhr.upload.addEventListener('progress', (e) => {
-            if (e.lengthComputable) {
-                const percent = Math.round((e.loaded / e.total) * 100);
+            for (let offset = 0; offset < selectedFile.size; offset += chunkSize) {
+                const chunk = selectedFile.slice(offset, Math.min(offset + chunkSize, selectedFile.size));
+                await sendUpdateRequest('/update/chunk?offset=' + offset, chunk, true);
+
+                const percent = Math.round(((offset + chunk.size) / selectedFile.size) * 100);
                 progressFill.style.width = percent + '%';
                 progressLabel.textContent = percent + '%';
             }
-        });
 
-        xhr.addEventListener('load', () => {
-            if (xhr.status === 200) {
-                progressFill.style.width = '100%';
-                progressLabel.textContent = '100%';
-                uploadButton.textContent = 'Rebooting... (Refresh the page when the LED is not white)';
-                showAlert('Firmware uploaded successfully. The device is rebooting.', 'success');
-            } else {
-                uploadButton.disabled = false;
-                uploadButton.textContent = 'Upload & Reboot';
-                showAlert('Update failed: ' + xhr.responseText, 'error');
+            await sendUpdateRequest('/update/end');
+            uploadButton.textContent = 'Rebooting... (Refresh the page when the LED is not white)';
+            showAlert('Firmware uploaded successfully. The device is rebooting.', 'success');
+        } catch (error) {
+            try {
+                await sendUpdateRequest('/update/abort');
+            } catch (_) {
             }
-        });
-
-        xhr.addEventListener('error', () => {
             uploadButton.disabled = false;
             uploadButton.textContent = 'Upload & Reboot';
-            showAlert('Network error during upload.', 'error');
-        });
-
-        xhr.open('POST', '/update');
-        xhr.send(formData);
+            showAlert('Update failed: ' + error.message, 'error');
+        }
     }
 
 </script>
