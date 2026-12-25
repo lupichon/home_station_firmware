@@ -44,7 +44,41 @@ void Station::setWifiCallbacks()
         DEBUG_PRINTLN("Device configuration updated.");
     });
 
-    updateApi.setOnFinished([this]() { scheduleReboot(500); });
+    updateApi.setOnStart([this](bool success, const String& filename)
+    {
+        handleWatchdog();
+
+        DEBUG_PRINTLN("Update started: success=" + String(success) + ", filename=" + filename);
+    });
+    updateApi.setOnProgress([this](bool success, size_t bytesWritten)
+    {
+        handleWatchdog();
+
+        DEBUG_PRINTLN("Update progress: success=" + String(success) + ", bytesWritten=" + String(bytesWritten));
+    });
+    updateApi.setOnEnd([this](bool success)
+    {
+        handleWatchdog();
+
+        DEBUG_PRINTLN("Update ended: success=" + String(success));
+    });
+    updateApi.setOnFinished([this](bool success) 
+    { 
+        handleWatchdog();
+
+        DEBUG_PRINTLN("Update finished: success=" + String(success));
+
+        if(success)
+        {
+            scheduleReboot(500); 
+        }
+    });
+    updateApi.setOnUploadAborted([this]()
+    {
+        handleWatchdog();
+
+        DEBUG_PRINTLN("Update aborted.");
+    });
 
     wifi.addRoutes([this](WebServer& server) { configApi.install(server); });
     wifi.addRoutes([this](WebServer& server) { updateApi.install(server); });
