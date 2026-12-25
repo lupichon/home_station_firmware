@@ -22,6 +22,7 @@ namespace Delay
     static constexpr unsigned long MS_0    = 0;
     static constexpr unsigned long MS_10   = 10;
     static constexpr unsigned long MS_100  = 100;
+    static constexpr unsigned long MS_300  = 300;
     static constexpr unsigned long MS_500  = 500;
     static constexpr unsigned long MS_1000 = 1000;
     static constexpr unsigned long MS_5000 = 5000;
@@ -47,7 +48,8 @@ class StatusLED
             OK,                     //Device is operating normally.
             WARNING_SENSOR,         //A sensor-related warning is active.
             WARNING_COMMUNICATION,  //A communication-related warning is active.
-            ERROR                   //A critical error is active.
+            ERROR,                  //A critical error is active.
+            UPDATE                  //A firmware update is in progress.
         };
 
         /**
@@ -364,6 +366,9 @@ inline StatusLED::BlinkProfile StatusLED::profileFor(State s)
 
         case State::ERROR:
             return {LEDColor::RED, Delay::MS_500, Delay::MS_500, true};
+
+        case State::UPDATE:
+            return {LEDColor::PURE_WHITE, Delay::MS_300, Delay::MS_300, true};
 
         default:
             return {LEDColor::OFF, Delay::MS_0, Delay::MS_0, false};

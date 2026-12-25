@@ -95,30 +95,45 @@ void Station::handleLED()
     status.lorawanOK = !isCommEnabled(deviceConfig.enabledCommsMask, LORAWAN_BIT) || (lorawan.isInitialized() && lorawan.isJoined());
     status.wifiOK = !isCommEnabled(deviceConfig.enabledCommsMask, WIFI_BIT) || wifi.isInitialized();
 
-    if (!status.sensorOK && !status.lorawanOK)
+    if (updateApi.isUpdating())
     {
-        statusLED.setState(StatusLED::State::ERROR);
-    }
-    else if (!status.sensorOK)
-    {
-        statusLED.setState(StatusLED::State::WARNING_SENSOR);
-    }
-    else if (!status.bluetoothOK || !status.lorawanOK || !status.wifiOK)
-    {
-        statusLED.setState(StatusLED::State::WARNING_COMMUNICATION);
+        statusLED.setState(StatusLED::State::UPDATE);
+
+        statusLED.setIndicator(StatusLED::Indicator::BLUETOOTH_CONNECTED, false);
+        statusLED.setIndicator(StatusLED::Indicator::WIFI_CONNECTED, false);
+        statusLED.setIndicator(StatusLED::Indicator::ALARM_TRIGGERED, false);
+        statusLED.setIndicator(StatusLED::Indicator::ALARM_ARMED, false);
+        statusLED.setIndicator(StatusLED::Indicator::BUTTON_HELD, false);
+        statusLED.setIndicator(StatusLED::Indicator::TIME_SYNCED, false);
+        statusLED.setIndicator(StatusLED::Indicator::LORAWAN_TX, false);
     }
     else
     {
-        statusLED.setState(StatusLED::State::OK);
-    }
+        if (!status.sensorOK && !status.lorawanOK)
+        {
+            statusLED.setState(StatusLED::State::ERROR);
+        }
+        else if (!status.sensorOK)
+        {
+            statusLED.setState(StatusLED::State::WARNING_SENSOR);
+        }
+        else if (!status.bluetoothOK || !status.lorawanOK || !status.wifiOK)
+        {
+            statusLED.setState(StatusLED::State::WARNING_COMMUNICATION);
+        }
+        else
+        {
+            statusLED.setState(StatusLED::State::OK);
+        }
 
-    statusLED.setIndicator(StatusLED::Indicator::BLUETOOTH_CONNECTED, bluetooth.hasConnectedClient());
-    statusLED.setIndicator(StatusLED::Indicator::WIFI_CONNECTED, wifi.hasConnectedClient());
-    statusLED.setIndicator(StatusLED::Indicator::ALARM_TRIGGERED, alarmManager.isRinging());
-    statusLED.setIndicator(StatusLED::Indicator::ALARM_ARMED, alarmManager.isArmed());
-    statusLED.setIndicator(StatusLED::Indicator::BUTTON_HELD, button.isHeld());
-    statusLED.setIndicator(StatusLED::Indicator::TIME_SYNCED, systemClock.isSynchronized() && systemClock.isSynchronizedSince() <= 30);
-    statusLED.setIndicator(StatusLED::Indicator::LORAWAN_TX, lorawan.getLastLoRaTwMs() > 0 && (millis() - lorawan.getLastLoRaTwMs() < 30000));
+        statusLED.setIndicator(StatusLED::Indicator::BLUETOOTH_CONNECTED, bluetooth.hasConnectedClient());
+        statusLED.setIndicator(StatusLED::Indicator::WIFI_CONNECTED, wifi.hasConnectedClient());
+        statusLED.setIndicator(StatusLED::Indicator::ALARM_TRIGGERED, alarmManager.isRinging());
+        statusLED.setIndicator(StatusLED::Indicator::ALARM_ARMED, alarmManager.isArmed());
+        statusLED.setIndicator(StatusLED::Indicator::BUTTON_HELD, button.isHeld());
+        statusLED.setIndicator(StatusLED::Indicator::TIME_SYNCED, systemClock.isSynchronized() && systemClock.isSynchronizedSince() <= 30);
+        statusLED.setIndicator(StatusLED::Indicator::LORAWAN_TX, lorawan.getLastLoRaTwMs() > 0 && (millis() - lorawan.getLastLoRaTwMs() < 30000));
+    }
 }
 
 // Handle the button press and hold events, including reboot on long press
