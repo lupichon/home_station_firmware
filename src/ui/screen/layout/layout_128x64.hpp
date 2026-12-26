@@ -9,6 +9,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "layout.hpp"
 #include "../../../../include/firmware_version.hpp"
@@ -20,6 +21,7 @@ class Layout128x64 : public ScreenLayout
         void renderStartup(ScreenInterface& driver) override;
         void renderPage(ScreenInterface& driver, uint8_t pageIndex,
                         const Measurement& measurement, const Clock& clock) override;
+        void renderUpdatePage(ScreenInterface& driver, const char* filename, uint8_t progress) override;
 
     private:
         enum class Page : uint8_t
@@ -252,6 +254,36 @@ inline void Layout128x64::renderPage(ScreenInterface& driver, uint8_t pageIndex,
 
         default:
             break;
+    }
+}
+
+inline void Layout128x64::renderUpdatePage(ScreenInterface& driver, const char* filename, uint8_t progress)
+{
+    char filenameText[22];
+    char progressText[8];
+    size_t filenameLength = strlen(filename);
+    size_t offset = filenameLength > sizeof(filenameText) - 1
+        ? (millis() / 400UL) % (filenameLength - (sizeof(filenameText) - 1) + 1)
+        : 0;
+    snprintf(filenameText, sizeof(filenameText), "%.21s", filename + offset);
+    snprintf(progressText, sizeof(progressText), "%u%%", static_cast<unsigned>(progress));
+
+    displayTitle(driver, "Firmware update");
+    driver.setTextSize(1);
+    driver.setCursor(0, 17);
+    driver.print(filenameText);
+    driver.setCursor(0, 32);
+    driver.print(progressText);
+
+    const int16_t barWidth = driver.width() - 2;
+    const int16_t filledWidth = static_cast<int16_t>((static_cast<uint32_t>(barWidth) * progress) / 100U);
+    driver.drawHLine(0, 45, driver.width());
+    driver.drawHLine(0, 53, driver.width());
+    for (int16_t y = 46; y < 53; ++y)
+    {
+        driver.drawHLine(0, y, 1);
+        driver.drawHLine(driver.width() - 1, y, 1);
+        if (filledWidth > 0) driver.drawHLine(1, y, filledWidth);
     }
 }
 

@@ -32,4 +32,6 @@ class ScreenLayout
         virtual void renderStartup(ScreenInterface& driver) = 0;
         /// Render the page at the given index
         virtual void renderPage(ScreenInterface& driver, uint8_t pageIndex, const Measurement& measurement, const Clock& clock) = 0;
+        /// Render the update page with the given filename and progress
+        virtual void renderUpdatePage(ScreenInterface& driver, const char* filename, uint8_t progress) = 0;
 };

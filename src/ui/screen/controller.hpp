@@ -38,15 +38,18 @@ class ScreenController
         bool begin();
 
         /**
-         * @brief Render the current page with the given measurement values.
-         *        Automatically puts the screen to sleep after SLEEP_TIMEOUT_MS
-         *        of inactivity. Does nothing while the screen is sleeping.
+         * @brief Render the current page or the firmware update page.
+         *        The update page wakes the screen and disables inactivity sleep.
          * @param measurement Latest set of sensor measurements to display.
+         * @param updateInProgress Whether a firmware update is in progress.
+         * @param filename Name of the firmware being uploaded.
+         * @param progress Firmware upload progress from 0 to 100.
          */
-        void update(const Measurement& measurement);
+        void update(const Measurement& measurement, bool updateInProgress,
+                const String& filename, uint8_t progress);
 
         /**
-         * @brief Advance to the next page in the display cycle.
+         * @brief Advance to the next page unless an update is in progress.
          */
         void nextPage();
 
@@ -59,7 +62,7 @@ class ScreenController
         /**
          * @brief Handle a user interaction with the display.
          *        Wakes the screen if sleeping, otherwise advances to the next
-         *        page and resets the inactivity timer.
+         *        page and resets the inactivity timer. Ignored during updates.
          */
         void interact();
 
@@ -71,6 +74,7 @@ class ScreenController
         uint8_t currentPage;             // Index of the page currently shown
         bool initialized;                // Whether the screen has been initialized
         bool sleeping;                   // Whether the screen is currently sleeping
+        bool updating;                   // Whether the firmware update page is shown
         unsigned long lastActivityTime;  // Timestamp of the last user interaction
 
         static constexpr unsigned long SLEEP_TIMEOUT_MS = 60000;    // Idle delay before the screen goes to sleep
@@ -97,7 +101,7 @@ class ScreenController
 
 inline ScreenController::ScreenController(ScreenInterface &driver, ScreenLayout &layout, Clock &clock)
     : driver(driver), layout(layout), clock(clock),
-      currentPage(0), initialized(false), sleeping(false), lastActivityTime(0)
+    currentPage(0), initialized(false), sleeping(false), updating(false), lastActivityTime(0)
 {
 }
 
@@ -130,12 +134,31 @@ inline bool ScreenController::begin()
 // Rendering
 // ─────────────────────────────────────────────────────────────────────────────
 
-inline void ScreenController::update(const Measurement& measurement)
+inline void ScreenController::update(const Measurement& measurement, bool updateInProgress,
+                                     const String& filename, uint8_t progress)
 {
-    if (!initialized || sleeping)
+    if (!initialized)
     {
         return;
     }
+
+    if (updateInProgress)
+    {
+        if (sleeping) wake();
+        updating = true;
+        driver.clear();
+        layout.renderUpdatePage(driver, filename.c_str(), progress);
+        driver.flush();
+        return;
+    }
+
+    if (updating)
+    {
+        updating = false;
+        lastActivityTime = millis();
+    }
+
+    if (sleeping) return;
 
     if (millis() - lastActivityTime >= SLEEP_TIMEOUT_MS)
     {
@@ -156,6 +179,8 @@ inline void ScreenController::update(const Measurement& measurement)
 
 inline void ScreenController::nextPage()
 {
+    if (updating) return;
+
     if (currentPage + 1 < layout.pageCount())
     {
         currentPage++;
@@ -195,7 +220,7 @@ inline void ScreenController::wake()
 
 inline void ScreenController::interact()
 {
-    if (!initialized)
+    if (!initialized || updating)
     {
         return;
     }

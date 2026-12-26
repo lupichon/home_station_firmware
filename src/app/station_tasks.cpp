@@ -18,7 +18,7 @@ void Station::handleAlarmManager()
 // Handle the screen update with the latest measurement data
 void Station::handleScreen()
 {
-    screen.update(measurement);
+    screen.update(measurement, updateApi.isUpdating(), updateApi.getFilename(), updateApi.getProgress());
 }
 
 // Handle the buzzer update
@@ -80,9 +80,19 @@ void Station::handleSensorsUpdate()
 // Handle the WiFi communication loop
 void Station::handleWifi()
 {
-    if (isCommEnabled(deviceConfig.enabledCommsMask, WIFI_BIT))
+    bool wifiEnabled = isCommEnabled(deviceConfig.enabledCommsMask, WIFI_BIT);
+    if (wifiEnabled)
     {
         wifi.loop();
+    }
+
+    if (updateApi.isUpdating() && (!wifiEnabled || !wifi.isInitialized() || wifi.isSleeping()))
+    {
+        updateApi.cancel();
+    }
+    else
+    {
+        updateApi.loop();
     }
 }
 

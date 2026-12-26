@@ -277,6 +277,7 @@ static const char WIFI_UPDATE_PAGE[] PROGMEM = R"rawhtml(
     // ========================================================
 
     let selectedFile = null;
+    let uploading = false;
 
     const fileInput     = document.getElementById('fileInput');
     const dropzone       = document.getElementById('dropzone');
@@ -311,6 +312,7 @@ static const char WIFI_UPDATE_PAGE[] PROGMEM = R"rawhtml(
     });
 
     function setFile(file) {
+        if (uploading) return;
         selectedFile = file;
         filenameEl.textContent = file.name + ' (' + formatBytes(file.size) + ')';
         dropzoneText.textContent = 'Selected file:';
@@ -345,7 +347,7 @@ static const char WIFI_UPDATE_PAGE[] PROGMEM = R"rawhtml(
     // Upload
     // ========================================================
 
-    function sendUpdateRequest(url, body = null, raw = false) {
+    function sendUpdateRequest(url, body = null, offset = null) {
         return new Promise((resolve, reject) => {
             const xhr = new XMLHttpRequest();
             xhr.open('POST', url);
@@ -357,16 +359,20 @@ static const char WIFI_UPDATE_PAGE[] PROGMEM = R"rawhtml(
                 }
             };
             xhr.onerror = () => reject(new Error('Network error'));
-            if (raw) {
+            if (offset !== null) {
                 xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+                xhr.setRequestHeader('X-Update-Offset', String(offset));
             }
             xhr.send(body);
         });
     }
 
     async function upload() {
-        if (!selectedFile) return;
+        if (!selectedFile || uploading) return;
 
+        const file = selectedFile;
+        uploading = true;
+        fileInput.disabled = true;
         uploadButton.disabled = true;
         uploadButton.textContent = 'Uploading...';
         hideAlert();
@@ -374,20 +380,22 @@ static const char WIFI_UPDATE_PAGE[] PROGMEM = R"rawhtml(
         progressFill.style.width = '0%';
         progressLabel.textContent = '0%';
 
-        const chunkSize = 8192;
+        const chunkSize = 1436 * 4;
+        let started = false;
 
         try {
             const query = new URLSearchParams({
-                size: String(selectedFile.size),
-                filename: selectedFile.name
+                size: String(file.size),
+                filename: file.name
             });
             await sendUpdateRequest('/update/start?' + query.toString());
+            started = true;
 
-            for (let offset = 0; offset < selectedFile.size; offset += chunkSize) {
-                const chunk = selectedFile.slice(offset, Math.min(offset + chunkSize, selectedFile.size));
-                await sendUpdateRequest('/update/chunk?offset=' + offset, chunk, true);
+            for (let offset = 0; offset < file.size; offset += chunkSize) {
+                const chunk = file.slice(offset, Math.min(offset + chunkSize, file.size));
+                await sendUpdateRequest('/update/chunk', chunk, offset);
 
-                const percent = Math.round(((offset + chunk.size) / selectedFile.size) * 100);
+                const percent = Math.round(((offset + chunk.size) / file.size) * 100);
                 progressFill.style.width = percent + '%';
                 progressLabel.textContent = percent + '%';
             }
@@ -396,10 +404,14 @@ static const char WIFI_UPDATE_PAGE[] PROGMEM = R"rawhtml(
             uploadButton.textContent = 'Rebooting... (Refresh the page when the LED is not white)';
             showAlert('Firmware uploaded successfully. The device is rebooting.', 'success');
         } catch (error) {
-            try {
-                await sendUpdateRequest('/update/abort');
-            } catch (_) {
+            if (started) {
+                try {
+                    await sendUpdateRequest('/update/abort');
+                } catch (_) {
+                }
             }
+            uploading = false;
+            fileInput.disabled = false;
             uploadButton.disabled = false;
             uploadButton.textContent = 'Upload & Reboot';
             showAlert('Update failed: ' + error.message, 'error');

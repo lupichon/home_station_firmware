@@ -29,15 +29,18 @@ class UpdateApi
         std::function<void(bool)> onFinished;                // Called once the upload has been answered
         std::function<void()> onUploadAborted;               // Called if the upload is aborted
 
-        bool updateReady = false;
-        bool updateFailed = false;
-        bool updateSucceeded = false;
-        bool abortNotified = false;
-        bool chunkValid = false;
-        bool chunkFailed = false;
-        size_t expectedSize = 0;
-        size_t bytesWritten = 0;
-        size_t chunkBytesReceived = 0;
+        bool updateReady = false;       // Whether an update is currently in progress
+        bool updateFailed = false;      // Whether the update has failed
+        bool updateSucceeded = false;   // Whether the update has succeeded
+        bool abortNotified = false;     // Whether the abort has been notified
+        bool chunkValid = false;        // Whether the current chunk is valid
+        bool chunkFailed = false;       // Whether the current chunk has failed
+        size_t expectedSize = 0;        // Expected total size of the update
+        size_t bytesWritten = 0;        // Number of bytes written so far
+        size_t chunkBytesReceived = 0;  // Number of bytes received for the current chunk
+        String updateFilename;          // Name of the update file
+        unsigned long lastActivityMs = 0; // Timestamp of the last activity related to the update
+        static constexpr unsigned long UPDATE_TIMEOUT_MS = 60000; // Timeout for the update process in milliseconds
 
         void handleStart(WebServer& server);
         void handleChunkResult(WebServer& server);
@@ -58,6 +61,28 @@ class UpdateApi
          * @return True if an update is in progress, false otherwise.
          */
         bool isUpdating() const;
+
+        /**
+         * @brief Get the name of the update file.
+         * @return The name of the update file.
+         */
+        const String& getFilename() const;
+
+        /**
+         * @brief Get the progress of the update as a percentage.
+         * @return The progress of the update from 0 to 100.
+         */
+        uint8_t getProgress() const;
+
+        /**
+         * @brief Perform periodic update checks, such as timeout handling.
+         */
+        void loop();
+
+        /**
+         * @brief Cancel the ongoing update.
+         */
+        void cancel();
 
         // Set the callbacks for the update process
         void setOnStart(std::function<void(bool, const String&)> cb);
@@ -101,8 +126,34 @@ inline bool UpdateApi::isUpdating() const
     return updateReady && !updateFailed;
 }
 
+inline const String& UpdateApi::getFilename() const
+{
+    return updateFilename;
+}
+
+inline uint8_t UpdateApi::getProgress() const
+{
+    if (expectedSize == 0) return 0;
+    return static_cast<uint8_t>((static_cast<uint64_t>(bytesWritten) * 100U) / expectedSize);
+}
+
+inline void UpdateApi::loop()
+{
+    if (isUpdating() && millis() - lastActivityMs >= UPDATE_TIMEOUT_MS)
+    {
+        failUpdate(true);
+    }
+}
+
+inline void UpdateApi::cancel()
+{
+    if (isUpdating()) failUpdate(true);
+}
+
 inline void UpdateApi::install(WebServer& server)
 {
+    const char* headers[] = {"X-Update-Offset"};
+    server.collectHeaders(headers, 1);
     server.on("/update", HTTP_GET,  [&server]() { server.send(200, "text/html", WIFI_UPDATE_PAGE); });
     server.on("/update/start", HTTP_POST, [this, &server]() { handleStart(server); });
     server.on("/update/chunk", HTTP_POST,
@@ -122,6 +173,7 @@ inline void UpdateApi::handleStart(WebServer& server)
 
     long requestedSize = server.arg("size").toInt();
     String filename = server.arg("filename");
+    updateFilename = filename;
     expectedSize = requestedSize > 0 ? static_cast<size_t>(requestedSize) : 0;
     bytesWritten = 0;
     updateSucceeded = false;
@@ -132,6 +184,7 @@ inline void UpdateApi::handleStart(WebServer& server)
 
     updateReady = expectedSize > 0 && Update.begin(expectedSize);
     updateFailed = !updateReady;
+    lastActivityMs = millis();
     if (onStart) onStart(updateReady, filename);
 
     if (updateReady)
@@ -150,18 +203,19 @@ inline void UpdateApi::handleChunkRaw(WebServer& server)
 
     if (raw.status == RAW_START)
     {
-        long requestedOffset = server.arg("offset").toInt();
         chunkBytesReceived = 0;
         chunkFailed = false;
         chunkValid = isUpdating()
-            && server.hasArg("offset")
-            && requestedOffset >= 0
-            && static_cast<size_t>(requestedOffset) == bytesWritten;
+            && server.header("X-Update-Offset") == String(bytesWritten);
 
         if (!chunkValid)
         {
             chunkFailed = true;
             failUpdate(true);
+        }
+        else
+        {
+            lastActivityMs = millis();
         }
     }
     else if (raw.status == RAW_WRITE)
@@ -183,6 +237,7 @@ inline void UpdateApi::handleChunkRaw(WebServer& server)
         size_t written = Update.write(raw.buf, raw.currentSize);
         bool success = written == raw.currentSize;
         bytesWritten += written;
+        if (success) lastActivityMs = millis();
         if (!success)
         {
             chunkFailed = true;
